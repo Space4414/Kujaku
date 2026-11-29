@@ -107,14 +107,16 @@ This section is a scoped exception to the manga-only default above. The owner ex
 - Playlist URI references include child playlists, segments, keys, maps, subtitle renditions, and other standard HLS URI attributes handled by the shared rewriter.
 - `ExoplayerView.kt` wraps the existing OkHttp upstream source factory, retaining existing source/default headers and the existing cache/player chain.
 - `app/build.gradle` depends on `com.github.Space4414:kujaku-anime-parsers:<commit>`. The current default version pin is `814b30e`, which includes the parser library's explicit JitPack Maven publication and Java 17 configuration. Verify the actual JitPack artifact resolution in CI; do not assume it is available until the build proves it.
-- This is generic HLS proxy plumbing only. It does not yet implement 123Anime-specific obfuscated playlist, segment, or encryption transformations.
+- The app now has generic HLS proxy plumbing plus a narrowly scoped 123Anime Echovideo playlist normalizer. It decodes valid numeric-byte HLS playlists and repairs premature ENDLIST placement. It does not decrypt AES media or bypass CDN access controls.
 
 ### CI status and dependency-resolution incident
 
 - The owner reported the parser-library CI green before the app integration step.
 - App PR #40 workflow run #98 (run ID `46235962651`) failed at dependency resolution: `Could not find com.github.Space4414:kujaku-anime-parsers:f812a17`.
 - The parser project did not previously declare an explicit `maven-publish` publication or a Java 17 JitPack build configuration. These were added on the parser feature branch in commits after `f812a17`.
-- The app dependency pin was then updated to `27ad82f`. A fresh app CI run must confirm that JitPack now resolves the artifact and that the app compiles.
+- The app dependency pin has since been advanced to `814b30e`, which includes the Echovideo playlist transformer and the corrected player-origin/referer handling.
+- Parser CI run #39 for `8589e2c` passed. Parser CI run #41 for `814b30e` is currently in progress.
+- App CI run #105 (head `00623643`, pin `8589e2c`) is in progress; app CI run #106 for the current app head `9bda3c00` is queued. Verify the newest run after every push before reporting the app build green.
 - Do not call PR #40 green based on the parser CI or a greeting workflow. Inspect the latest app build workflow run and its build job.
 
 ### Next steps
