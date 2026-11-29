@@ -33,6 +33,9 @@ class OneTwoThreeAnimeParser : AnimeParser() {
         val sources = source.getVideoSources(
             SourceEpisode(episodeLink, "", sEpisode.name, episodeLink)
         )
+        if (sources.isEmpty()) {
+            android.util.Log.w("123Anime", "Server extraction returned no streams for episode: $episodeLink")
+        }
         return sources.mapIndexed { index, video ->
             VideoServer(video.quality ?: "123Anime ${index + 1}", video.url,
                 mapOf("index" to index.toString()))
