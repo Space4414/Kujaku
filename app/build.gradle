@@ -99,6 +99,7 @@ if (requestedGoogleVariant) {
 }
 
 def kotatsuParsersVersion = providers.gradleProperty("kotatsuParsersVersion").getOrElse("dc223c3d80")
+def kujakuAnimeParsersVersion = providers.gradleProperty("kujakuAnimeParsersVersion").getOrElse("f812a17")
 
 dependencies {
 
@@ -120,6 +121,7 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.10.1'
     implementation 'com.github.Blatzar:NiceHttp:0.4.4'
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    implementation("com.github.Space4414:kujaku-anime-parsers:${kujakuAnimeParsersVersion}")
     implementation("com.github.Kotatsu-Redo:kotatsu-parsers-redo:${kotatsuParsersVersion}") {
         exclude group: 'org.json', module: 'json'
     }
