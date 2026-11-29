@@ -239,8 +239,15 @@ class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
                         .filterNot { it.lazy }
                         .ifEmpty { hosters.filterIsInstance<eu.kanade.tachiyomi.animesource.model.Hoster>().take(1) }
                         .flatMap { hoster ->
-                            hoster.videoList ?: (invokeExtensionSuspend(source, "getVideoList", hoster)
-                                as? List<*>)?.filterIsInstance<Video>().orEmpty()
+                            try {
+                                hoster.videoList ?: (invokeExtensionSuspend(source, "getVideoList", hoster)
+                                    as? List<*>)?.filterIsInstance<Video>().orEmpty()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Logger.log("Hoster resolution failed: ${hoster.hosterName}: $e")
+                                emptyList()
+                            }
                         }
                 }
             } catch (e: NoSuchMethodException) {
