@@ -1805,7 +1805,8 @@ class ExoplayerView :
         // Extension stream URLs can contain query parameters or omit a recognizable
         // suffix. Preserve the extension-provided HLS type when the URL identifies it.
         val videoMediaSource =
-            if (mediaItem.localConfiguration?.uri.toString().substringBefore('?')
+            if (mimeType == MimeTypes.APPLICATION_M3U8 ||
+                mediaItem.localConfiguration?.uri.toString().substringBefore('?')
                     .endsWith(".m3u8", ignoreCase = true)
             ) {
                 HlsMediaSource.Factory(cacheFactory).createMediaSource(mediaItem)
