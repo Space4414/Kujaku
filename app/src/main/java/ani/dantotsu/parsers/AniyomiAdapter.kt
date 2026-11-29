@@ -48,6 +48,22 @@ import java.net.UnknownHostException
 import java.net.URL
 import java.net.URLDecoder
 
+private suspend fun invokeExtensionSuspend(source: Any, name: String, argument: Any): Any? =
+        kotlin.coroutines.suspendCoroutine { continuation ->
+            val method = source.javaClass.methods.firstOrNull {
+                it.name == name && it.parameterTypes.size == 2 &&
+                    it.parameterTypes[0].isAssignableFrom(argument.javaClass)
+            } ?: throw NoSuchMethodException(name)
+            try {
+                val result = method.invoke(source, argument, continuation)
+                if (result !== kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED) {
+                    continuation.resumeWith(Result.success(result))
+                }
+            } catch (e: java.lang.reflect.InvocationTargetException) {
+                continuation.resumeWith(Result.failure(e.targetException))
+            }
+        }
+
 class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
     val extension: AnimeExtension.Installed
     var sourceLanguage = 0
