@@ -232,6 +232,10 @@ class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
 
         return try {
             val videos = source.getVideoList(sEpisode)
+            Logger.log("Anime video resolution: source=$name episode=${sEpisode.name} count=${videos.size}")
+            if (videos.isEmpty()) {
+                reportSourceMessage(name, "$name returned no video streams for this episode.")
+            }
             videos.map { videoToVideoServer(it) }
         } catch (e: CancellationException) {
             throw e
