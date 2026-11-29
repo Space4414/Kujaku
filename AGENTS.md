@@ -106,7 +106,7 @@ This section is a scoped exception to the manga-only default above. The owner ex
 - When the selected video's `Origin` header is `https://play2.echovideo.ru`, the proxy first applies the parser-library `OneTwoThreeAnimeHlsTransformer` to decode numeric-byte playlists and move premature `#EXT-X-ENDLIST` markers to the end of media playlists. Other providers are unchanged.
 - Playlist URI references include child playlists, segments, keys, maps, subtitle renditions, and other standard HLS URI attributes handled by the shared rewriter.
 - `ExoplayerView.kt` wraps the existing OkHttp upstream source factory, retaining existing source/default headers and the existing cache/player chain.
-- `app/build.gradle` depends on `com.github.Space4414:kujaku-anime-parsers:<commit>`. The current default version pin is `70523d3`, which includes the parser library's explicit JitPack Maven publication and Java 17 configuration. Verify the actual JitPack artifact resolution in CI; do not assume it is available until the build proves it.
+- `app/build.gradle` depends on `com.github.Space4414:kujaku-anime-parsers:<commit>`. The current default version pin is `1db4cb6`, which includes the parser library's explicit JitPack Maven publication and Java 17 configuration. Verify the actual JitPack artifact resolution in CI; do not assume it is available until the build proves it.
 - This is generic HLS proxy plumbing only. It does not yet implement 123Anime-specific obfuscated playlist, segment, or encryption transformations.
 
 ### CI status and dependency-resolution incident
