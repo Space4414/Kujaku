@@ -40,10 +40,10 @@ class OneTwoThreeAnimeParser : AnimeParser() {
             android.util.Log.w("123Anime", "Server extraction failed: ${e.javaClass.simpleName}")
             throw e
         }
-        if (sources.isEmpty()) {
-            android.util.Log.w("123Anime", "Server extraction returned no streams for episode: $episodeLink")
+        if (sources.none { it.url.isNotBlank() }) {
+            android.util.Log.w("123Anime", "Server extraction returned no streams")
         }
-        return sources.mapIndexed { index, video ->
+        return sources.filter { it.url.isNotBlank() }.mapIndexed { index, video ->
             VideoServer(video.quality ?: "123Anime ${index + 1}", video.url,
                 mapOf("index" to index.toString()))
         }
