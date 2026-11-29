@@ -49,7 +49,9 @@ class OneTwoThreeAnimeParser : AnimeParser() {
                     url.contains(".mpd", true) -> VideoType.DASH
                     else -> VideoType.CONTAINER
                 }
-                return VideoContainer(listOf(Video(null, type, server.embed)))
+                val quality = Regex("""\\b(\\d{3,4})p\\b""", RegexOption.IGNORE_CASE)
+                    .find(server.name)?.groupValues?.get(1)?.toIntOrNull()
+                return VideoContainer(listOf(Video(quality, type, server.embed)))
             }
         }
 }
