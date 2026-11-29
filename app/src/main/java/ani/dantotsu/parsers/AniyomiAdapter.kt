@@ -236,7 +236,20 @@ class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
             if (videos.isEmpty()) {
                 reportSourceMessage(name, "$name returned no video streams for this episode.")
             }
-            videos.map { videoToVideoServer(it) }
+            videos.mapNotNull { video ->
+                val resolved = if (video.videoUrl.isNullOrBlank() || video.videoUrl == "null") {
+                    try {
+                        val url = (source as? AnimeHttpSource)?.getVideoUrl(video)
+                        if (!url.isNullOrBlank() && url != "null") video.apply { videoUrl = url } else video
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Logger.log("Legacy video resolution failed: $e")
+                        video
+                    }
+                } else video
+                videoToVideoServer(resolved)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
