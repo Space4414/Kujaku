@@ -160,6 +160,7 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.material.slider.Slider
+import com.space4414.kujaku.anime.playback.OneTwoThreeAnimeHlsTransformer
 import com.lagradost.nicehttp.ignoreAllSSLErrors
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import kotlinx.coroutines.CoroutineScope
@@ -1647,6 +1648,11 @@ class ExoplayerView :
                     followRedirects(true)
                     followSslRedirects(true)
                 }.build()
+        val playlistOrigin = video?.file?.headers?.entries
+            ?.firstOrNull { it.key.equals("Origin", ignoreCase = true) }
+            ?.value
+        val normalizeEchovideoPlaylists =
+            OneTwoThreeAnimeHlsTransformer.isEchovideoOrigin(playlistOrigin)
         val upstreamDataSourceFactory =
             DataSource.Factory {
                 val dataSource: HttpDataSource = OkHttpDataSource.Factory(httpClient).createDataSource()
@@ -1660,7 +1666,10 @@ class ExoplayerView :
             }
         val dataSourceFactory =
             DataSource.Factory {
-                HlsProxyDataSource(upstreamDataSourceFactory.createDataSource())
+                HlsProxyDataSource(
+                    upstream = upstreamDataSourceFactory.createDataSource(),
+                    normalizeEchovideoPlaylists = normalizeEchovideoPlaylists,
+                )
             }
         val dafuckDataSourceFactory = DefaultDataSource.Factory(this)
         cacheFactory =

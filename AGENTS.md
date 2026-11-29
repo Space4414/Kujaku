@@ -103,6 +103,7 @@ This section is a scoped exception to the manga-only default above. The owner ex
 
 - `app/src/main/java/ani/dantotsu/media/anime/HlsProxyDataSource.kt` decorates Media3 `DataSource`.
 - It recognizes app-local `kujaku-hls://resource?url=<encoded-http(s)-url>` URIs, unwraps them for the existing upstream source, and rewrites HLS playlist URI references through the shared parser-library `HlsPlaylistRewriter`.
+- When the selected video's `Origin` header is `https://play2.echovideo.ru`, the proxy first applies the parser-library `OneTwoThreeAnimeHlsTransformer` to decode numeric-byte playlists and move premature `#EXT-X-ENDLIST` markers to the end of media playlists. Other providers are unchanged.
 - Playlist URI references include child playlists, segments, keys, maps, subtitle renditions, and other standard HLS URI attributes handled by the shared rewriter.
 - `ExoplayerView.kt` wraps the existing OkHttp upstream source factory, retaining existing source/default headers and the existing cache/player chain.
 - `app/build.gradle` depends on `com.github.Space4414:kujaku-anime-parsers:<commit>`. The current default version pin is `70523d3`, which includes the parser library's explicit JitPack Maven publication and Java 17 configuration. Verify the actual JitPack artifact resolution in CI; do not assume it is available until the build proves it.
@@ -120,11 +121,12 @@ This section is a scoped exception to the manga-only default above. The owner ex
 
 1. Check the parser PR's latest CI after the JitPack publication changes. Check the JitPack build log/artifact for the exact parser commit if app CI still cannot resolve it.
 2. Check the latest app PR #40 build workflow. Fix dependency resolution or compile failures before adding more playback behavior.
-3. Characterize the current `https://123animehub.cc` player flow from real, sanitized responses. Do not infer host-specific obfuscation from generic HLS behavior.
-4. Add deterministic fixtures/tests for the observed player API and playlist format. Never commit live cookies, expiring signed URLs, or private tokens.
-5. Implement only demonstrated transformations. Keep generic HLS URI rewriting in the parser library and site-specific logic in the 123Anime resolver/transformer.
-6. Validate HLS master/media playlists, segments, subtitle renditions, AES key URIs, initialization maps, byte ranges, redirects, request headers, and seeking.
-7. Test actual playback in the app on a device/emulator when available. A green compile is not proof of successful end-to-end playback.
+3. The parser library's `OneTwoThreeAnimeSource` is not yet registered as a built-in selectable Kujaku `AnimeParser`; the app currently lists installed anime extensions plus offline sources. Implement the app adapter/registration so the new source can actually appear in source selection and feed its video headers into `FileUrl`.
+4. Characterize the current `https://123animehub.cc` player flow from real, sanitized responses. Do not infer host-specific obfuscation from generic HLS behavior.
+5. Add deterministic fixtures/tests for the observed player API and playlist format. Never commit live cookies, expiring signed URLs, or private tokens.
+6. Implement only demonstrated transformations. Keep generic HLS URI rewriting in the parser library and site-specific logic in the 123Anime resolver/transformer.
+7. Validate HLS master/media playlists, segments, subtitle renditions, AES key URIs, initialization maps, byte ranges, redirects, request headers, and seeking.
+8. Test actual playback in the app on a device/emulator when available. A green compile is not proof of successful end-to-end playback.
 
 ### Important implementation caveats
 

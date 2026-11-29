@@ -7,6 +7,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import com.space4414.kujaku.anime.playback.HlsPlaylistRewriter
+import com.space4414.kujaku.anime.playback.OneTwoThreeAnimeHlsTransformer
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -23,6 +24,7 @@ import java.nio.charset.StandardCharsets
 @UnstableApi
 internal class HlsProxyDataSource(
     private val upstream: DataSource,
+    private val normalizeEchovideoPlaylists: Boolean = false,
 ) : DataSource {
 
     private var playlistStream: ByteArrayInputStream? = null
@@ -55,9 +57,14 @@ internal class HlsProxyDataSource(
 
         val playlistBytes = readUpstreamFully()
         val playlistText = String(playlistBytes, StandardCharsets.UTF_8)
+        val normalizedPlaylist = if (normalizeEchovideoPlaylists) {
+            OneTwoThreeAnimeHlsTransformer.transformPlaylist(playlistText)
+        } else {
+            playlistText
+        }
         val playlistBaseUrl = resolvedUri?.toString() ?: upstreamUri.toString()
         val rewritten = HlsPlaylistRewriter.rewrite(
-            playlistBody = playlistText,
+            playlistBody = normalizedPlaylist,
             playlistUrl = playlistBaseUrl,
             rewriteUrl = ::toProxyUrl,
         )
