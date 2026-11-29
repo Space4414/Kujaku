@@ -115,8 +115,8 @@ This section is a scoped exception to the manga-only default above. The owner ex
 - App PR #40 workflow run #98 (run ID `46235962651`) failed at dependency resolution: `Could not find com.github.Space4414:kujaku-anime-parsers:f812a17`.
 - The parser project did not previously declare an explicit `maven-publish` publication or a Java 17 JitPack build configuration. These were added on the parser feature branch in commits after `f812a17`.
 - The app dependency pin has since been advanced to `814b30e`, which includes the Echovideo playlist transformer and the corrected player-origin/referer handling.
-- Parser CI run #39 for `8589e2c` passed. Parser CI run #41 for `814b30e` is currently in progress.
-- App CI run #105 (head `00623643`, pin `8589e2c`) is in progress; app CI run #106 for the current app head `9bda3c00` is queued. Verify the newest run after every push before reporting the app build green.
+- Parser CI run #42 for the current parser handoff commit `c56a12c5` completed successfully; the resolver implementation commit `814b30e` also passed parser CI run #41.
+- App CI run #107 for the current app head `aa9f567c` was in progress when this handoff was updated. Always inspect the newest app build workflow after pushes; later runs may supersede it.
 - Do not call PR #40 green based on the parser CI or a greeting workflow. Inspect the latest app build workflow run and its build job.
 
 ### Next steps
