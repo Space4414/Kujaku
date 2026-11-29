@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import ani.dantotsu.R
+import ani.dantotsu.BuildConfig
 import ani.dantotsu.databinding.ActivityExtensionsBinding
 import ani.dantotsu.initActivity
 import ani.dantotsu.media.MediaType
@@ -69,10 +70,10 @@ class ExtensionsActivity : AppCompatActivity() {
         viewPager.offscreenPageLimit = 1
 
         viewPager.adapter = object : FragmentStateAdapter(this) {
-            override fun getItemCount(): Int = 6
+            override fun getItemCount(): Int = if (BuildConfig.ANIME_ENABLED) 6 else 4
 
             override fun createFragment(position: Int): Fragment {
-                return when (position) {
+                return when (if (BuildConfig.ANIME_ENABLED) position else position + 2) {
                     0 -> InstalledAnimeExtensionsFragment()
                     1 -> AnimeExtensionsFragment()
                     2 -> InstalledMangaExtensionsFragment()
@@ -100,7 +101,7 @@ class ExtensionsActivity : AppCompatActivity() {
                         height = ViewGroup.LayoutParams.MATCH_PARENT
                     }
 
-                    if (tab.text?.contains("Anime") == true) {
+                    if (BuildConfig.ANIME_ENABLED && tab.text?.contains("Anime") == true) {
                         generateRepositoryButton(MediaType.ANIME)
                     }
                     if (tab.text?.contains("Manga") == true) {
@@ -128,7 +129,7 @@ class ExtensionsActivity : AppCompatActivity() {
         )
 
         TabLayoutMediator(tabLayout, viewPager) { tab, position ->
-            tab.text = when (position) {
+            tab.text = when (if (BuildConfig.ANIME_ENABLED) position else position + 2) {
                 0 -> "Installed Anime"
                 1 -> "Available Anime"
                 2 -> "Installed Manga"
