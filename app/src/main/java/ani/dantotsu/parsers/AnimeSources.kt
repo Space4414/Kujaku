@@ -53,7 +53,13 @@ object AnimeSources : WatchSources() {
     }
 
     private fun createParsersFromExtensions(extensions: List<AnimeExtension.Installed>): List<Lazier<BaseParser>> {
-        val builtInSources = AnimeSourceRegistry(listOf(OneTwoThreeAnimeSource())).all()
+        // Discover packaged providers, retaining the built-in source if Android
+        // resource packaging omits its ServiceLoader entry.
+        val registry = AnimeSourceRegistry.discover()
+        if (registry.get("onetwothreeanime") == null) {
+            registry.register(OneTwoThreeAnimeSource())
+        }
+        val builtInSources = registry.all()
         val builtInParsers = builtInSources.map { source ->
             Lazier<BaseParser>({ AnimeSourceAnimeParser(source) }, source.name)
         }
