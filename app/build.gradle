@@ -99,7 +99,7 @@ if (requestedGoogleVariant) {
 }
 
 def kotatsuParsersVersion = providers.gradleProperty("kotatsuParsersVersion").getOrElse("dc223c3d80")
-def kujakuAnimeParsersVersion = providers.gradleProperty("kujakuAnimeParsersVersion").getOrElse("1db4cb6")
+def kujakuAnimeParsersVersion = providers.gradleProperty("kujakuAnimeParsersVersion").getOrElse("8589e2c")
 
 dependencies {
 
