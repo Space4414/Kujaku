@@ -48,7 +48,7 @@ object AnimeSources : WatchSources() {
     }
 
     private fun createParsersFromExtensions(extensions: List<AnimeExtension.Installed>): List<Lazier<BaseParser>> {
-        return extensions.map { extension ->
+        return listOf(Lazier({ OneTwoThreeAnimeParser() }, "123Anime")) + extensions.map { extension ->
             val name = extension.name
             Lazier({ DynamicAnimeParser(extension) }, name)
         }
