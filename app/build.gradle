@@ -66,6 +66,15 @@ android {
             debuggable false
             if (System.getenv("KEYSTORE_FILE")) signingConfig signingConfigs.release
         }
+        beta {
+            initWith release
+            matchingFallbacks = ['release']
+            applicationIdSuffix ".beta"
+            versionNameSuffix "-beta"
+            manifestPlaceholders.icon_placeholder = "@mipmap/ic_launcher_beta"
+            manifestPlaceholders.icon_placeholder_round = "@mipmap/ic_launcher_beta_round"
+            signingConfig signingConfigs.debug
+        }
         release {
             buildConfigField 'boolean', 'ANIME_ENABLED', 'false'
             manifestPlaceholders.icon_placeholder = "@mipmap/ic_launcher"
