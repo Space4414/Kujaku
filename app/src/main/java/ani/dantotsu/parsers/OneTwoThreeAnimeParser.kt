@@ -30,9 +30,16 @@ class OneTwoThreeAnimeParser : AnimeParser() {
     override suspend fun loadVideoServers(
         episodeLink: String, extra: Map<String, String>?, sEpisode: SEpisode
     ): List<VideoServer> {
-        val sources = source.getVideoSources(
-            SourceEpisode(episodeLink, "", sEpisode.name, episodeLink)
-        )
+        val sources = try {
+            source.getVideoSources(
+                SourceEpisode(episodeLink, "", sEpisode.name, episodeLink)
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("123Anime", "Server extraction failed: ${e.javaClass.simpleName}")
+            throw e
+        }
         if (sources.isEmpty()) {
             android.util.Log.w("123Anime", "Server extraction returned no streams for episode: $episodeLink")
         }
