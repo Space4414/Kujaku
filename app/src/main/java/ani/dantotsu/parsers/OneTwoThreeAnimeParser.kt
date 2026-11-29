@@ -49,7 +49,7 @@ class OneTwoThreeAnimeParser : AnimeParser() {
         if (playable.isEmpty()) {
             android.util.Log.w("123Anime", "Server extraction returned no streams")
         }
-        return playable.mapIndexed { index, video ->
+        return playable.distinctBy { it.url }.mapIndexed { index, video ->
             VideoServer(video.quality ?: "123Anime ${index + 1}", video.url,
                 mapOf("index" to index.toString()))
         }
