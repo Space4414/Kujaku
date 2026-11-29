@@ -6,6 +6,7 @@ import com.space4414.kujaku.anime.model.Episode as SourceEpisode
 import com.space4414.kujaku.anime.model.VideoSource
 import com.space4414.kujaku.anime.source.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import java.net.URI
 
@@ -48,7 +49,7 @@ class AnimeSourceAnimeParser(
                 } ?: episode.title,
                 link = episode.url,
                 title = episode.title,
-                thumbnail = episode.thumbnailUrl ?: "",
+                thumbnail = episode.thumbnailUrl?.let(::FileUrl),
                 extra = mapOf("anime_id" to episode.animeId, "episode_id" to episode.id),
             )
         }
@@ -101,6 +102,7 @@ class AnimeSourceAnimeParser(
                 return VideoContainer(
                     videos = listOf(Video(quality, type, server.embed)),
                     subtitles = server.readSubtitles(),
+                    audioTracks = server.readAudioTracks(),
                 )
             }
         }
@@ -110,12 +112,28 @@ class AnimeSourceAnimeParser(
             put("index", index.toString())
             mimeType?.let { put("mime_type", it) }
             put("subtitle_count", subtitles.size.toString())
+            put("audio_track_count", audioTracks.size.toString())
+            audioTracks.forEachIndexed { audioIndex, track ->
+                put("audio_${audioIndex}_url", track.url)
+                put("audio_${audioIndex}_language", track.language)
+            }
             subtitles.forEachIndexed { subtitleIndex, subtitle ->
                 put("subtitle_${subtitleIndex}_url", subtitle.url)
                 put("subtitle_${subtitleIndex}_language", subtitle.language)
                 subtitle.format?.let { put("subtitle_${subtitleIndex}_format", it) }
             }
         }
+
+    private fun VideoServer.readAudioTracks(): List<Track> {
+        val data = extraData ?: return emptyList()
+        val count = data["audio_track_count"]?.toIntOrNull()?.coerceIn(0, 100) ?: return emptyList()
+        return (0 until count).mapNotNull { index ->
+            val url = data["audio_${index}_url"] ?: return@mapNotNull null
+            val language = data["audio_${index}_language"] ?: "Unknown"
+            if (!url.isPlayableHttpUrl()) return@mapNotNull null
+            Track(url, language)
+        }.distinctBy { it.url }
+    }
 
     private fun VideoServer.readSubtitles(): List<Subtitle> {
         val data = extraData ?: return emptyList()
