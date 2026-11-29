@@ -289,7 +289,7 @@ class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
 
 
     override suspend fun getVideoExtractor(server: VideoServer): VideoExtractor {
-        return VideoServerPassthrough(server)
+        return VideoServerPassthrough(server, extension.sources.getOrNull(sourceLanguage) as? AnimeHttpSource)
     }
 
     override suspend fun search(query: String): List<ShowResponse> {
@@ -562,12 +562,22 @@ class DynamicMangaParser(extension: MangaExtension.Installed) : MangaParser() {
     }
 }
 
-class VideoServerPassthrough(private val videoServer: VideoServer) : VideoExtractor() {
+class VideoServerPassthrough(private val videoServer: VideoServer, private val source: AnimeHttpSource?) : VideoExtractor() {
     override val server: VideoServer
         get() = videoServer
 
     override suspend fun extract(): VideoContainer {
-        val vidList = listOfNotNull(videoServer.video?.let { aniVideoToSaiVideo(it) })
+        val video = videoServer.video
+        val resolved = if (video?.usesHttpServer() == true) {
+            val method = source?.javaClass?.methods?.firstOrNull {
+                it.name == "createHttpServer" && it.parameterCount == 0
+            } ?: throw Exception("Extension HTTP server unavailable")
+            val httpServer = method.invoke(source) as? eu.kanade.tachiyomi.animesource.model.HttpServer
+                ?: throw Exception("Extension HTTP server unavailable")
+            httpServer.start()
+            video.copyHttpServer(httpServer.listeningPort)
+        } else video
+        val vidList = listOfNotNull(resolved?.let { aniVideoToSaiVideo(it) })
         val subList = videoServer.video?.subtitleTracks?.map { trackToSubtitle(it) } ?: emptyList()
         val audioList = videoServer.video?.audioTracks ?: emptyList()
 
