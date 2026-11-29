@@ -35,11 +35,16 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import okhttp3.Request
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.UnsupportedEncodingException
 import java.net.MalformedURLException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.net.URL
 import java.net.URLDecoder
 
@@ -228,8 +233,12 @@ class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
         return try {
             val videos = source.getVideoList(sEpisode)
             videos.map { videoToVideoServer(it) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Logger.log("Exception occurred: ${e.message}")
+            Logger.log("Exception occurred loading video list: $e")
+            Logger.log(e)
+            reportSourceError(name, e)
             emptyList()
         }
     }
@@ -258,9 +267,12 @@ class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
                 snackString("Failed to bypass Cloudflare")
             }
             emptyList()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Logger.log("General exception in search: $e")
             Logger.log(e)
+            reportSourceError(name, e)
             emptyList()
         }
     }
@@ -522,44 +534,26 @@ class VideoServerPassthrough(private val videoServer: VideoServer) : VideoExtrac
         }
     }
 
-    private fun aniVideoToSaiVideo(aniVideo: Video): ani.dantotsu.parsers.Video {
+    private suspend fun aniVideoToSaiVideo(aniVideo: Video): ani.dantotsu.parsers.Video {
         // Find the number value from the .quality string
         val number = Regex("""\d+""").find(aniVideo.quality)?.value?.toInt() ?: 0
 
         // Check for null video URL
         val videoUrl = aniVideo.videoUrl ?: throw Exception("Video URL is null")
 
-        var format: VideoType?
+        val headersMap: Map<String, String> =
+            aniVideo.headers?.toMultimap()?.mapValues { it.value.joinToString() } ?: mapOf()
 
+        var format: VideoType? = null
         try {
-            val urlObj = URL(videoUrl)
-            val path = urlObj.path
-            val query = urlObj.query
+            format = detectFormatFromUrl(videoUrl)
 
-            format = getVideoType(path)
-
-            if (format == null && query != null) {
-                val queryPairs: List<Pair<String, String>> = query.split("&").map {
-                    val idx = it.indexOf("=")
-                    val key = URLDecoder.decode(it.substring(0, idx), "UTF-8")
-                    val value = URLDecoder.decode(it.substring(idx + 1), "UTF-8")
-                    Pair(key, value)
-                }
-
-                // Assume the file is named under the "file" query parameter
-                val fileName = queryPairs.find { it.first == "file" }?.second ?: ""
-
-                format = getVideoType(fileName)
-                // this solves a problem no one has, so I'm commenting it out for now
-                //if (format == null) {
-                //    val networkHelper = Injekt.get<NetworkHelper>()
-                //    format = headRequest(videoUrl, networkHelper)
-                //}
-            }
-
-            // If the format is still undetermined, log an error
+            // Last resort: look at the first bytes of the stream (HLS playlists start with #EXTM3U).
             if (format == null) {
-                Logger.log("Unknown video format: $videoUrl")
+                format = sniffFormat(videoUrl, headersMap)
+            }
+            if (format == null) {
+                Logger.log("Unknown video format, assuming a plain file: $videoUrl")
                 format = VideoType.CONTAINER
             }
         } catch (malformed: MalformedURLException) {
@@ -568,9 +562,6 @@ class VideoServerPassthrough(private val videoServer: VideoServer) : VideoExtrac
             else
                 throw malformed
         }
-        val headersMap: Map<String, String> =
-            aniVideo.headers?.toMultimap()?.mapValues { it.value.joinToString() } ?: mapOf()
-
 
         return Video(
             number,
@@ -579,6 +570,84 @@ class VideoServerPassthrough(private val videoServer: VideoServer) : VideoExtrac
             if (aniVideo.totalContentLength == 0L) null else aniVideo.bytesDownloaded.toDouble()
         )
     }
+
+    /**
+     * Works out HLS / DASH / plain file from the URL alone.
+     * Some extensions (MissAV, for one) serve streams through a local proxy such as
+     * http://localhost:38001/m3u8?url=https%3A%2F%2F...%2Fvideo.m3u8 where the path is just
+     * "/m3u8" and the real .m3u8 file name is inside a query value, so the path alone isn't enough.
+     */
+    private fun detectFormatFromUrl(videoUrl: String): VideoType? {
+        val urlObj = URL(videoUrl) // throws MalformedURLException for magnet: links etc.
+
+        // 1) the path itself, e.g. https://host/a/b/video.m3u8
+        getVideoType(urlObj.path)?.let { return it }
+        if (urlObj.path.endsWith("/m3u8", ignoreCase = true)) return VideoType.M3U8
+
+        // 2) any query value, e.g. ?file=video.mp4 or ?url=https://.../video.m3u8
+        val query = urlObj.query
+        if (query != null) {
+            for (pair in query.split("&")) {
+                val idx = pair.indexOf("=")
+                if (idx < 0) continue
+                val value = try {
+                    URLDecoder.decode(pair.substring(idx + 1), "UTF-8")
+                } catch (e: Exception) {
+                    pair.substring(idx + 1)
+                }
+                getVideoType(value.substringBefore("?"))?.let { return it }
+            }
+        }
+
+        // 3) looser check on the fully decoded link, HLS first because it is the most common
+        //    thing hiding behind a proxy
+        val decoded = try {
+            URLDecoder.decode(videoUrl, "UTF-8")
+        } catch (e: Exception) {
+            videoUrl
+        }
+        return when {
+            decoded.contains(".m3u8", ignoreCase = true) -> VideoType.M3U8
+            decoded.contains(".mpd", ignoreCase = true) -> VideoType.DASH
+            else -> null
+        }
+    }
+
+    /** Reads the first bytes of the stream to tell HLS / DASH / file apart. Runs off the main thread. */
+    private suspend fun sniffFormat(videoUrl: String, headers: Map<String, String>): VideoType? =
+        withContext(Dispatchers.IO) {
+            if (!videoUrl.startsWith("http", ignoreCase = true)) return@withContext null
+            try {
+                val client = Injekt.get<NetworkHelper>().client.newBuilder()
+                    .callTimeout(10, TimeUnit.SECONDS)
+                    .build()
+                val request = Request.Builder()
+                    .url(videoUrl)
+                    .apply { headers.forEach { (k, v) -> header(k, v) } }
+                    .header("Range", "bytes=0-1023")
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    val contentType = response.header("Content-Type").orEmpty().lowercase()
+                    val buffer = ByteArray(512)
+                    val read = response.body.byteStream().read(buffer)
+                    val head = if (read > 0) String(buffer, 0, read) else ""
+                    when {
+                        head.trimStart().startsWith("#EXTM3U") || contentType.contains("mpegurl") ->
+                            VideoType.M3U8
+                        head.contains("<MPD", ignoreCase = true) || contentType.contains("dash+xml") ->
+                            VideoType.DASH
+                        contentType.contains("video/") || contentType.contains("matroska") ->
+                            VideoType.CONTAINER
+                        else -> null
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.log("Could not sniff video format: $e")
+                null
+            }
+        }
 
     private fun getVideoType(fileName: String): VideoType? {
         val type = when {
@@ -655,4 +724,32 @@ class VideoServerPassthrough(private val videoServer: VideoServer) : VideoExtrac
 
         return type
     }
+}
+
+
+// ---- Source error reporting -------------------------------------------------------------
+// Extensions fail quietly (blocked DNS, timeouts, Cloudflare...) and the app used to show an
+// empty list with no explanation. This turns the failure into a short message for the user.
+private val lastSourceErrorToast = ConcurrentHashMap<String, Long>()
+
+private fun friendlySourceError(sourceName: String, e: Throwable): String {
+    val root = generateSequence(e) { it.cause }.last()
+    return when {
+        root is UnknownHostException -> {
+            val host = Regex("\"([^\"]+)\"").find(root.message.orEmpty())?.groupValues?.get(1)
+            "$sourceName can't reach ${host ?: "its server"}. Your DNS may be blocking it. " +
+                "Try Settings > Common > Extension-specific DNS."
+        }
+        root is SocketTimeoutException || root.message.orEmpty().contains("timed out", true) ->
+            "$sourceName timed out. Check your connection or try again."
+        else -> "$sourceName failed: ${(e.message ?: e.javaClass.simpleName).take(90)}"
+    }
+}
+
+private suspend fun reportSourceError(sourceName: String, e: Throwable) {
+    val now = System.currentTimeMillis()
+    val last = lastSourceErrorToast[sourceName] ?: 0L
+    if (now - last < 15_000L) return // don't spam one toast per request
+    lastSourceErrorToast[sourceName] = now
+    withContext(Dispatchers.Main) { snackString(friendlySourceError(sourceName, e)) }
 }
