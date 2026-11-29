@@ -101,6 +101,7 @@ if (requestedGoogleVariant) {
 def kotatsuParsersVersion = providers.gradleProperty("kotatsuParsersVersion").getOrElse("dc223c3d80")
 
 dependencies {
+    implementation 'com.github.Space4414:kujaku-anime-parsers:267e7b92dd37829b4f3d199b1e6038b1369c01e2'
 
 //  FireBase
     googleImplementation platform('com.google.firebase:firebase-bom:33.0.0')
