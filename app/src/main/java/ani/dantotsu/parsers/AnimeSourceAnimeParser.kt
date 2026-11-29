@@ -42,7 +42,17 @@ class AnimeSourceAnimeParser(
             title = sAnime.title,
             url = animeLink,
         )
-        return source.getEpisodes(anime).map { episode ->
+        android.util.Log.i("AnimeEpisodes", "start source=${source.id} animeId=${anime.id} url=${anime.url}")
+        val episodes = try {
+            source.getEpisodes(anime)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.e("AnimeEpisodes", "failed source=${source.id} animeId=${anime.id}", e)
+            throw e
+        }
+        android.util.Log.i("AnimeEpisodes", "result source=${source.id} count=${episodes.size}")
+        return episodes.map { episode ->
             Episode(
                 number = episode.number?.let { number ->
                     if (number % 1.0 == 0.0) number.toInt().toString() else number.toString()
