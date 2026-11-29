@@ -23,6 +23,10 @@ open class Video(
     val audioTracks: List<Track> = emptyList(),
 ) : Serializable, ProgressListener {
 
+    /** Compatibility with extensions compiled against the video title API. */
+    val videoTitle: String
+        get() = quality
+
     @Transient
     var headers: Headers? = headers
 
@@ -72,6 +76,17 @@ open class Video(
 
     @Transient
     var progressSubject: Subject<State, State>? = null
+
+    fun usesHttpServer(): Boolean =
+        (listOfNotNull(videoUrl) + subtitleTracks.map { it.url } + audioTracks.map { it.url })
+            .any { it.contains(HttpServer.PLACEHOLDER_URL) }
+
+    fun copyHttpServer(port: Int): Video {
+        fun replace(value: String) = value.replace(HttpServer.PLACEHOLDER_URL, "http://localhost:$port")
+        return Video(url, quality, videoUrl?.let(::replace), headers,
+            subtitleTracks.map { it.copy(url = replace(it.url)) },
+            audioTracks.map { it.copy(url = replace(it.url)) })
+    }
 
     override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
         bytesDownloaded = bytesRead
