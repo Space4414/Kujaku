@@ -48,6 +48,22 @@ import kotlinx.coroutines.CancellationException
 import java.net.URL
 import java.net.URLDecoder
 
+private suspend fun invokeExtensionSuspend(source: Any, name: String, argument: Any): Any? =
+        kotlin.coroutines.suspendCoroutine { continuation ->
+            val method = source.javaClass.methods.firstOrNull {
+                it.name == name && it.parameterTypes.size == 2 &&
+                    it.parameterTypes[0].isAssignableFrom(argument.javaClass)
+            } ?: throw NoSuchMethodException(name)
+            try {
+                val result = method.invoke(source, argument, continuation)
+                if (result !== kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED) {
+                    continuation.resumeWith(Result.success(result))
+                }
+            } catch (e: java.lang.reflect.InvocationTargetException) {
+                continuation.resumeWith(Result.failure(e.targetException))
+            }
+        }
+
 class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
     val extension: AnimeExtension.Installed
     var sourceLanguage = 0
@@ -231,16 +247,52 @@ class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
             ?: return emptyList())
 
         return try {
-            val videos = source.getVideoList(sEpisode)
-            if (videos.isEmpty()) {
-                Logger.log("$name returned an empty video list for ${sEpisode.url}")
-                reportSourceMessage(
-                    name,
-                    "$name returned no streams. The site may have changed, or its video host " +
-                        "is blocked by your network. Try Settings > Common > Extension-specific DNS."
-                )
+            val videos = try {
+                val hosters = invokeExtensionSuspend(source, "getHosterList", sEpisode)
+                    as? List<*> ?: emptyList<Any>()
+                if (hosters.isEmpty()) source.getVideoList(sEpisode) else {
+                    hosters.filterIsInstance<eu.kanade.tachiyomi.animesource.model.Hoster>()
+                        .filterNot { it.lazy }
+                        .ifEmpty { hosters.filterIsInstance<eu.kanade.tachiyomi.animesource.model.Hoster>().take(1) }
+                        .flatMap { hoster ->
+                            try {
+                                hoster.videoList ?: (invokeExtensionSuspend(source, "getVideoList", hoster)
+                                    as? List<*>)?.filterIsInstance<Video>().orEmpty()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Logger.log("Hoster resolution failed: ${hoster.hosterName}: $e")
+                                emptyList()
+                            }
+                        }
+                }
+            } catch (e: NoSuchMethodException) {
+                source.getVideoList(sEpisode)
+            } catch (e: IllegalStateException) {
+                source.getVideoList(sEpisode)
             }
-            videos.map { videoToVideoServer(it) }
+            Logger.log("Anime video resolution: source=$name episode=${sEpisode.name} count=${videos.size}")
+            if (videos.isEmpty()) {
+                reportSourceMessage(name, "$name returned no video streams for this episode.")
+            }
+            videos.mapNotNull { video ->
+                val resolved = if (video.videoUrl.isNullOrBlank() || video.videoUrl == "null") {
+                    try {
+                        val url = (source as? AnimeHttpSource)?.getVideoUrl(video)
+                        if (!url.isNullOrBlank() && url != "null") video.apply { videoUrl = url } else null
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Logger.log("Legacy video resolution failed: $e")
+                        null
+                    }
+                } else video
+                if (resolved == null || resolved.videoUrl.isNullOrBlank() || resolved.videoUrl == "null") {
+                    Logger.log("Skipping unresolved anime video: ${video.quality}")
+                    return@mapNotNull null
+                }
+                videoToVideoServer(resolved)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
