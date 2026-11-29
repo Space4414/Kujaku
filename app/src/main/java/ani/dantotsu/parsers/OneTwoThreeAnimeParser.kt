@@ -1,9 +1,12 @@
 package ani.dantotsu.parsers
 
+import ani.dantotsu.FileUrl
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import com.space4414.kujaku.anime.model.Anime
 import com.space4414.kujaku.anime.model.Episode as SourceEpisode
+import com.space4414.kujaku.anime.model.SubtitleTrack
+import com.space4414.kujaku.anime.model.VideoSource
 import com.space4414.kujaku.anime.sources.onetwothreeanime.OneTwoThreeAnimeSource
 
 class OneTwoThreeAnimeParser : AnimeParser() {
@@ -24,7 +27,7 @@ class OneTwoThreeAnimeParser : AnimeParser() {
         Anime(extra?.get("id") ?: animeLink, sAnime.title, animeLink)
     ).map {
         Episode(it.number?.toString() ?: it.title, it.url, it.title,
-            it.thumbnailUrl?.let { url -> ani.dantotsu.FileUrl(url) })
+            it.thumbnailUrl?.let { url -> FileUrl(url) })
     }
 
     override suspend fun loadVideoServers(
@@ -50,24 +53,61 @@ class OneTwoThreeAnimeParser : AnimeParser() {
             android.util.Log.w("123Anime", "Server extraction returned no streams")
         }
         return playable.distinctBy { it.url }.mapIndexed { index, video ->
-            VideoServer(video.quality ?: "123Anime ${index + 1}", video.url,
-                mapOf("index" to index.toString()))
+            VideoServer(
+                name = video.quality ?: "123Anime ${index + 1}",
+                embed = FileUrl(video.url, video.headers),
+                extraData = video.toPlayerMetadata(index),
+            )
         }
     }
 
     override suspend fun getVideoExtractor(server: VideoServer): VideoExtractor =
         object : VideoExtractor() {
             override val server = server
+
             override suspend fun extract(): VideoContainer {
-                val path = java.net.URI(server.embed.url).path.orEmpty()
+                val path = runCatching { java.net.URI(server.embed.url).path.orEmpty() }
+                    .getOrDefault("")
                 val type = when {
                     path.endsWith(".m3u8", true) -> VideoType.M3U8
                     path.endsWith(".mpd", true) -> VideoType.DASH
                     else -> VideoType.CONTAINER
                 }
-                val quality = Regex("""\b(\d{3,4})p\b""", RegexOption.IGNORE_CASE)
+                val quality = Regex("""\\b(\\d{3,4})p\\b""", RegexOption.IGNORE_CASE)
                     .find(server.name)?.groupValues?.get(1)?.toIntOrNull()
-                return VideoContainer(listOf(Video(quality, type, server.embed)))
+                val subtitles = server.readPlayerSubtitles()
+                return VideoContainer(
+                    videos = listOf(Video(quality, type, server.embed)),
+                    subtitles = subtitles,
+                )
             }
         }
+
+    private fun VideoSource.toPlayerMetadata(index: Int): Map<String, String> =
+        buildMap {
+            put("index", index.toString())
+            put("subtitle_count", subtitles.size.toString())
+            subtitles.forEachIndexed { subtitleIndex, subtitle ->
+                put("subtitle_${subtitleIndex}_url", subtitle.url)
+                put("subtitle_${subtitleIndex}_language", subtitle.language)
+                subtitle.format?.let { put("subtitle_${subtitleIndex}_format", it) }
+            }
+        }
+
+    private fun VideoServer.readPlayerSubtitles(): List<Subtitle> {
+        val data = extraData ?: return emptyList()
+        val count = data["subtitle_count"]?.toIntOrNull()?.coerceIn(0, 100) ?: return emptyList()
+        return (0 until count).mapNotNull { index ->
+            val url = data["subtitle_${index}_url"] ?: return@mapNotNull null
+            val language = data["subtitle_${index}_language"] ?: "Unknown"
+            val format = data["subtitle_${index}_format"]
+            val type = when (format?.lowercase()) {
+                "vtt" -> SubtitleType.VTT
+                "srt" -> SubtitleType.SRT
+                "ass", "ssa" -> SubtitleType.ASS
+                else -> SubtitleType.UNKNOWN
+            }
+            Subtitle(language, FileUrl(url, embed.headers), type)
+        }.distinctBy { it.file.url }
+    }
 }
