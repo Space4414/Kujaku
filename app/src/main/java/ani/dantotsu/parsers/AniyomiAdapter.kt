@@ -231,7 +231,23 @@ class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
             ?: return emptyList())
 
         return try {
-            val videos = source.getVideoList(sEpisode)
+            val videos = try {
+                val hosters = invokeExtensionSuspend(source, "getHosterList", sEpisode)
+                    as? List<*> ?: emptyList<Any>()
+                if (hosters.isEmpty()) source.getVideoList(sEpisode) else {
+                    hosters.filterIsInstance<eu.kanade.tachiyomi.animesource.model.Hoster>()
+                        .filterNot { it.lazy }
+                        .ifEmpty { hosters.filterIsInstance<eu.kanade.tachiyomi.animesource.model.Hoster>().take(1) }
+                        .flatMap { hoster ->
+                            hoster.videoList ?: (invokeExtensionSuspend(source, "getVideoList", hoster)
+                                as? List<*>)?.filterIsInstance<Video>().orEmpty()
+                        }
+                }
+            } catch (e: NoSuchMethodException) {
+                source.getVideoList(sEpisode)
+            } catch (e: IllegalStateException) {
+                source.getVideoList(sEpisode)
+            }
             Logger.log("Anime video resolution: source=$name episode=${sEpisode.name} count=${videos.size}")
             if (videos.isEmpty()) {
                 reportSourceMessage(name, "$name returned no video streams for this episode.")
@@ -777,6 +793,22 @@ private suspend fun reportSourceMessage(sourceName: String, message: String) {
     if (now - last < 15_000L) return // don't spam one toast per request
     lastSourceErrorToast[sourceName] = now
     withContext(Dispatchers.Main) { snackString(message) }
+
+    private suspend fun invokeExtensionSuspend(source: Any, name: String, argument: Any): Any? =
+        kotlin.coroutines.suspendCoroutine { continuation ->
+            val method = source.javaClass.methods.firstOrNull {
+                it.name == name && it.parameterTypes.size == 2 &&
+                    it.parameterTypes[0].isAssignableFrom(argument.javaClass)
+            } ?: throw NoSuchMethodException(name)
+            try {
+                val result = method.invoke(source, argument, continuation)
+                if (result !== kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED) {
+                    continuation.resumeWith(Result.success(result))
+                }
+            } catch (e: java.lang.reflect.InvocationTargetException) {
+                continuation.resumeWith(Result.failure(e.targetException))
+            }
+        }
 }
 
 private suspend fun reportSourceError(sourceName: String, e: Throwable) =
