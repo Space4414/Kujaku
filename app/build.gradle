@@ -192,6 +192,8 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp-dnsoverhttps'
     implementation 'com.squareup.okio:okio:3.8.0'
     implementation 'com.squareup.okhttp3:okhttp-brotli:5.0.0-alpha.12'
+    // NanoHTTPD backs the local HTTP server used by extension hosters.
+    implementation 'org.nanohttpd:nanohttpd:2.3.1'
     // Keep Jsoup on the Android 7-compatible version; newer releases use ThreadLocal.withInitial().
     implementation('org.jsoup:jsoup:1.16.1') {
         version {
