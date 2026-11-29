@@ -1,0 +1,55 @@
+package ani.dantotsu.parsers
+
+import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.animesource.model.SEpisode
+import com.space4414.kujaku.anime.model.Anime
+import com.space4414.kujaku.anime.model.Episode as SourceEpisode
+import com.space4414.kujaku.anime.sources.onetwothreeanime.OneTwoThreeAnimeSource
+
+class OneTwoThreeAnimeParser : AnimeParser() {
+    private val source = OneTwoThreeAnimeSource()
+    override val name = "123Anime"
+    override val saveName = "123Anime"
+    override val hostUrl = source.baseUrl
+
+    override suspend fun search(query: String): List<ShowResponse> =
+        source.search(query, 1).map {
+            ShowResponse(it.title, it.url, it.coverUrl ?: defaultImage,
+                extra = mutableMapOf("id" to it.id))
+        }
+
+    override suspend fun loadEpisodes(
+        animeLink: String, extra: Map<String, String>?, sAnime: SAnime
+    ): List<Episode> = source.getEpisodes(
+        Anime(extra?.get("id") ?: animeLink, sAnime.title, animeLink)
+    ).map {
+        Episode(it.number?.toString() ?: it.title, it.url, it.title,
+            it.thumbnailUrl?.let { url -> ani.dantotsu.FileUrl(url) })
+    }
+
+    override suspend fun loadVideoServers(
+        episodeLink: String, extra: Map<String, String>?, sEpisode: SEpisode
+    ): List<VideoServer> {
+        val sources = source.getVideoSources(
+            SourceEpisode(episodeLink, "", sEpisode.name, episodeLink)
+        )
+        return sources.mapIndexed { index, video ->
+            VideoServer(video.quality ?: "123Anime ${index + 1}", video.url,
+                mapOf("index" to index.toString()))
+        }
+    }
+
+    override suspend fun getVideoExtractor(server: VideoServer): VideoExtractor =
+        object : VideoExtractor() {
+            override val server = server
+            override suspend fun extract(): VideoContainer {
+                val url = server.embed.url
+                val type = when {
+                    url.contains(".m3u8", true) -> VideoType.M3U8
+                    url.contains(".mpd", true) -> VideoType.DASH
+                    else -> VideoType.CONTAINER
+                }
+                return VideoContainer(listOf(Video(null, type, server.embed)))
+            }
+        }
+}
