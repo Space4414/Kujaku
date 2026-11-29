@@ -68,6 +68,7 @@ android {
         }
         beta {
             initWith release
+            buildConfigField 'boolean', 'ANIME_ENABLED', 'false'
             matchingFallbacks = ['release']
             applicationIdSuffix ".beta"
             versionNameSuffix "-beta"
