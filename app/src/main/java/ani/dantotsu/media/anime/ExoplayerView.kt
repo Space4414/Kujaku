@@ -1647,7 +1647,7 @@ class ExoplayerView :
                     followRedirects(true)
                     followSslRedirects(true)
                 }.build()
-        val dataSourceFactory =
+        val upstreamDataSourceFactory =
             DataSource.Factory {
                 val dataSource: HttpDataSource = OkHttpDataSource.Factory(httpClient).createDataSource()
                 defaultHeaders.forEach {
@@ -1657,6 +1657,10 @@ class ExoplayerView :
                     dataSource.setRequestProperty(it.key, it.value)
                 }
                 dataSource
+            }
+        val dataSourceFactory =
+            DataSource.Factory {
+                HlsProxyDataSource(upstreamDataSourceFactory.createDataSource())
             }
         val dafuckDataSourceFactory = DefaultDataSource.Factory(this)
         cacheFactory =
