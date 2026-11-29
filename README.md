@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+<a href="https://ylat.app/proof/kujaku/featured"><img src="https://ylat.app/badge/kujaku/featured.sticker.svg" alt="YLAT: 7 Yos (listed)" width="257" height="54"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Space4414/Kujaku/stargazers"><img src="https://img.shields.io/github/stars/Space4414/Kujaku?style=flat&logo=github&color=yellow" alt="GitHub stars"/></a>
   <a href="https://github.com/Space4414/Kujaku/forks"><img src="https://img.shields.io/github/forks/Space4414/Kujaku?style=flat&logo=github&color=blue" alt="GitHub forks"/></a>
   <a href="https://github.com/Space4414/Kujaku/issues"><img src="https://img.shields.io/github/issues/Space4414/Kujaku?style=flat&color=orange" alt="Open issues"/></a>
