@@ -240,14 +240,18 @@ class DynamicAnimeParser(extension: AnimeExtension.Installed) : AnimeParser() {
                 val resolved = if (video.videoUrl.isNullOrBlank() || video.videoUrl == "null") {
                     try {
                         val url = (source as? AnimeHttpSource)?.getVideoUrl(video)
-                        if (!url.isNullOrBlank() && url != "null") video.apply { videoUrl = url } else video
+                        if (!url.isNullOrBlank() && url != "null") video.apply { videoUrl = url } else null
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         Logger.log("Legacy video resolution failed: $e")
-                        video
+                        null
                     }
                 } else video
+                if (resolved == null || resolved.videoUrl.isNullOrBlank() || resolved.videoUrl == "null") {
+                    Logger.log("Skipping unresolved anime video: ${video.quality}")
+                    return@mapNotNull null
+                }
                 videoToVideoServer(resolved)
             }
         } catch (e: CancellationException) {
