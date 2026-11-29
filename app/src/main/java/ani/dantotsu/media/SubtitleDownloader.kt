@@ -37,10 +37,24 @@ class SubtitleDownloader {
                         if (!response.isSuccessful) {
                             SubtitleType.UNKNOWN
                         } else {
-                            val responseBody = response.body.string()
+                            // Only inspect a small prefix. Subtitle files can be large, and
+                            // downloading the entire body just to identify its format is wasteful.
+                            val contentType = response.header("Content-Type")
+                                ?.substringBefore(';')
+                                ?.trim()
+                                ?.lowercase()
+                            val responseBody = response.peekBody(64L * 1024L).string()
                             when {
-                                responseBody.contains("[Script Info]") -> SubtitleType.ASS
-                                responseBody.contains("WEBVTT") -> SubtitleType.VTT
+                                contentType?.contains("vtt") == true ||
+                                    responseBody.contains("WEBVTT", ignoreCase = true) ->
+                                    SubtitleType.VTT
+                                contentType?.contains("subrip") == true ||
+                                    responseBody.contains("[Script Info]", ignoreCase = true) ->
+                                    if (responseBody.contains("[Script Info]", ignoreCase = true)) {
+                                        SubtitleType.ASS
+                                    } else {
+                                        SubtitleType.SRT
+                                    }
                                 else -> SubtitleType.SRT
                             }
                         }
