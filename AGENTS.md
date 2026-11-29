@@ -2,7 +2,7 @@
 
 ## Project guardrails
 
-- Manga changes only. Do not change anime features or anime sources.
+- Default scope is manga changes only. Do not change anime features or anime sources unless the owner explicitly authorizes a specific anime task. The 123Anime integration documented below is an owner-authorized, scoped exception.
 - Keep minSdk at 21 or lower; Android 7 support must remain. Never raise minSdk.
 - Do not bump Kotlin, Android Gradle Plugin (AGP), or Gradle without telling the owner first.
 - Never perform network or disk work on the main thread. Keep it on an appropriate coroutine dispatcher.
@@ -84,3 +84,54 @@ Repository snapshot audited: Space4414/Kujaku, branch main, commit 1bd86ca6347eb
 4. Coroutines' resolved Kujaku version is currently unknown from checked-in declarations. Resolve through CI dependency reporting before diagnosing a binary/API conflict; do not guess a version.
 5. Check the missing app/proguard-gson.pro reference before minified release validation. The current beta workflow builds Google Alpha, not a minified release, so a passing beta build would not validate this path.
 6. The existing beta workflow excludes main. Preserve that fact when planning documentation or implementation verification; no workflow change is authorized by this recon.
+
+
+## Owner-authorized 123Anime anime playback integration
+
+This section is a scoped exception to the manga-only default above. The owner explicitly authorized work on 123Anime anime parsing/playback across this app and the separate parser library. Keep changes limited to this integration unless the owner expands scope.
+
+### Active GitHub work
+
+- App repository: `Space4414/Kujaku`.
+- Active app PR: [#40 Add 123Anime HLS playback proxy integration](https://github.com/Space4414/Kujaku/pull/40).
+- App branch: `feature/123anime-hls-playback`, base `main`. PR #40 is draft/open/unmerged. Do not merge without owner approval.
+- Parser repository: [Space4414/kujaku-anime-parsers](https://github.com/Space4414/kujaku-anime-parsers).
+- Active parser PR: [#3 Add initial 123Anime source adapter](https://github.com/Space4414/kujaku-anime-parsers/pull/3), branch `feature/123anime-source`, base `main`. It is draft/open/unmerged. Do not merge without owner approval.
+- The parser library is a separate project and must not be moved into the TsukiAndroid organization or treated as a Tsuki repo.
+
+### Implemented app integration
+
+- `app/src/main/java/ani/dantotsu/media/anime/HlsProxyDataSource.kt` decorates Media3 `DataSource`.
+- It recognizes app-local `kujaku-hls://resource?url=<encoded-http(s)-url>` URIs, unwraps them for the existing upstream source, and rewrites HLS playlist URI references through the shared parser-library `HlsPlaylistRewriter`.
+- Playlist URI references include child playlists, segments, keys, maps, subtitle renditions, and other standard HLS URI attributes handled by the shared rewriter.
+- `ExoplayerView.kt` wraps the existing OkHttp upstream source factory, retaining existing source/default headers and the existing cache/player chain.
+- `app/build.gradle` depends on `com.github.Space4414:kujaku-anime-parsers:<commit>`. The current default version pin is `27ad82f`, which includes the parser library's explicit JitPack Maven publication and Java 17 configuration. Verify the actual JitPack artifact resolution in CI; do not assume it is available until the build proves it.
+- This is generic HLS proxy plumbing only. It does not yet implement 123Anime-specific obfuscated playlist, segment, or encryption transformations.
+
+### CI status and dependency-resolution incident
+
+- The owner reported the parser-library CI green before the app integration step.
+- App PR #40 workflow run #98 (run ID `46235962651`) failed at dependency resolution: `Could not find com.github.Space4414:kujaku-anime-parsers:f812a17`.
+- The parser project did not previously declare an explicit `maven-publish` publication or a Java 17 JitPack build configuration. These were added on the parser feature branch in commits after `f812a17`.
+- The app dependency pin was then updated to `27ad82f`. A fresh app CI run must confirm that JitPack now resolves the artifact and that the app compiles.
+- Do not call PR #40 green based on the parser CI or a greeting workflow. Inspect the latest app build workflow run and its build job.
+
+### Next steps
+
+1. Check the parser PR's latest CI after the JitPack publication changes. Check the JitPack build log/artifact for the exact parser commit if app CI still cannot resolve it.
+2. Check the latest app PR #40 build workflow. Fix dependency resolution or compile failures before adding more playback behavior.
+3. Characterize the current `https://123animehub.cc` player flow from real, sanitized responses. Do not infer host-specific obfuscation from generic HLS behavior.
+4. Add deterministic fixtures/tests for the observed player API and playlist format. Never commit live cookies, expiring signed URLs, or private tokens.
+5. Implement only demonstrated transformations. Keep generic HLS URI rewriting in the parser library and site-specific logic in the 123Anime resolver/transformer.
+6. Validate HLS master/media playlists, segments, subtitle renditions, AES key URIs, initialization maps, byte ranges, redirects, request headers, and seeking.
+7. Test actual playback in the app on a device/emulator when available. A green compile is not proof of successful end-to-end playback.
+
+### Important implementation caveats
+
+- `HlsProxyDataSource` currently buffers an entire playlist response in memory before rewriting. Consider a sensible maximum playlist size and safe fallback behavior.
+- It converts playlist bytes to UTF-8. Check BOM/encoding edge cases if real fixtures show them.
+- The custom URI scheme and DataSource wrapper apply to the local Media3 playback pipeline. Do not assume remote casting uses the same pipeline.
+- Existing upstream OkHttp is expected to handle redirects, cookies, headers, and byte-range metadata. Verify these behaviors with tests/playback rather than relying only on compilation.
+- Preserve minSdk 21 and the existing Kotlin/AGP/Gradle baselines. Do not upgrade toolchains without telling the owner first.
+
+Update this section whenever the branch, dependency pin, CI state, implementation, or known limitations change.
