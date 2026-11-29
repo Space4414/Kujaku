@@ -243,6 +243,7 @@ class MainActivity : AppCompatActivity() {
             mainViewPager.adapter =
                 ViewPagerAdapter(supportFragmentManager, lifecycle)
             mainViewPager.setPageTransformer(ZoomOutPageTransformer())
+            if (!BuildConfig.ANIME_ENABLED) selectedOption = if (selectedOption == 2) 1 else 0
             navbar.selectTabAt(selectedOption)
             navbar.setOnTabSelectListener(object :
                 AnimatedBottomBar.OnTabSelectListener {
@@ -526,10 +527,10 @@ class MainActivity : AppCompatActivity() {
     private class ViewPagerAdapter(fragmentManager: FragmentManager, lifecycle: Lifecycle) :
         FragmentStateAdapter(fragmentManager, lifecycle) {
 
-        override fun getItemCount(): Int = 3
+        override fun getItemCount(): Int = if (BuildConfig.ANIME_ENABLED) 3 else 2
 
         override fun createFragment(position: Int): Fragment {
-            when (position) {
+            when (if (BuildConfig.ANIME_ENABLED) position else position + 1) {
                 0 -> return AnimeFragment()
                 1 -> return if (Anilist.token != null) HomeFragment() else LoginFragment()
                 2 -> return MangaFragment()
