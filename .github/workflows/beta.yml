@@ -80,7 +80,7 @@ jobs:
       - name: Build Beta APK
         env:
           CI: 'true'
-        run: ./gradlew assembleFdroidDebug --stacktrace --no-configuration-cache --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx5g -Dfile.encoding=UTF-8'
+        run: ./gradlew assembleFdroidBeta --stacktrace --no-configuration-cache --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx5g -Dfile.encoding=UTF-8'
 
       - name: Move beta-latest tag to this build
         run: |
@@ -100,7 +100,7 @@ jobs:
             ${{ inputs.release_notes }}
 
             This is a pre-release build for testing.
-          files: app/build/outputs/apk/fdroid/debug/*.apk
+          files: app/build/outputs/apk/fdroid/beta/*.apk
           prerelease: true
           draft: false
           overwrite_files: true
@@ -111,7 +111,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kujaku-beta-${{ github.run_number }}
-          path: app/build/outputs/apk/fdroid/debug/*.apk
+          path: app/build/outputs/apk/fdroid/beta/*.apk
           if-no-files-found: error
           retention-days: 30
 
