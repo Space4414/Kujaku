@@ -1,6 +1,7 @@
 package ani.dantotsu.parsers
 
 import ani.dantotsu.FileUrl
+import ani.dantotsu.util.Logger
 import com.space4414.kujaku.anime.model.Anime
 import com.space4414.kujaku.anime.model.Episode as SourceEpisode
 import com.space4414.kujaku.anime.model.VideoSource
@@ -42,16 +43,17 @@ class AnimeSourceAnimeParser(
             title = sAnime.title,
             url = animeLink,
         )
-        android.util.Log.i("AnimeEpisodes", "start source=${source.id} animeId=${anime.id} url=${anime.url}")
+        Logger.log("AnimeEpisodes: start source=${source.id} animeId=${anime.id} url=${anime.url}")
         val episodes = try {
             source.getEpisodes(anime)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.e("AnimeEpisodes", "failed source=${source.id} animeId=${anime.id}", e)
+            Logger.log("AnimeEpisodes: failed source=${source.id} animeId=${anime.id}")
+            Logger.log(e)
             throw e
         }
-        android.util.Log.i("AnimeEpisodes", "result source=${source.id} count=${episodes.size}")
+        Logger.log("AnimeEpisodes: result source=${source.id} count=${episodes.size}")
         return episodes.map { episode ->
             Episode(
                 number = episode.number?.let { number ->
