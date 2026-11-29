@@ -78,6 +78,3 @@
 #-keepnames class <1>$$serializer { # -keepnames suffices; class is kept when serializer() is kept.
 #    static <1>$$serializer INSTANCE;
 #}
-# Preserve service-loaded anime parser providers packaged by parser modules.
--keepresourcefiles META-INF/services/**
--keep class * implements com.space4414.kujaku.anime.source.AnimeSourceProvider { public <init>(); }

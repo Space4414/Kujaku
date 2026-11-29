@@ -6,6 +6,7 @@ import ani.dantotsu.settings.saving.PrefManager
 import ani.dantotsu.settings.saving.PrefName
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
 import com.space4414.kujaku.anime.source.AnimeSourceRegistry
+import com.space4414.kujaku.anime.sources.onetwothreeanime.OneTwoThreeAnimeSource
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 
@@ -52,7 +53,7 @@ object AnimeSources : WatchSources() {
     }
 
     private fun createParsersFromExtensions(extensions: List<AnimeExtension.Installed>): List<Lazier<BaseParser>> {
-        val builtInSources = AnimeSourceRegistry.discover().all()
+        val builtInSources = AnimeSourceRegistry(listOf(OneTwoThreeAnimeSource())).all()
         val builtInParsers = builtInSources.map { source ->
             Lazier<BaseParser>({ AnimeSourceAnimeParser(source) }, source.name)
         }
