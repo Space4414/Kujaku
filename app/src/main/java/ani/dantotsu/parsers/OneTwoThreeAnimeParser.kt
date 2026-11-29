@@ -8,8 +8,8 @@ import com.space4414.kujaku.anime.sources.onetwothreeanime.OneTwoThreeAnimeSourc
 
 class OneTwoThreeAnimeParser : AnimeParser() {
     private val source = OneTwoThreeAnimeSource()
-    override val name = "123Anime"
-    override val saveName = "123Anime"
+    override val name = "123Anime (Built-in)"
+    override val saveName = "123AnimeBuiltIn"
     override val hostUrl = source.baseUrl
 
     override suspend fun search(query: String): List<ShowResponse> =
