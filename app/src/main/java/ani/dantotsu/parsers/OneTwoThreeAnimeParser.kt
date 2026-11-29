@@ -68,12 +68,19 @@ class OneTwoThreeAnimeParser : AnimeParser() {
             override suspend fun extract(): VideoContainer {
                 val path = runCatching { java.net.URI(server.embed.url).path.orEmpty() }
                     .getOrDefault("")
+                val mimeType = server.extraData?.get("mime_type")
+                    ?.substringBefore(';')
+                    ?.trim()
+                    ?.lowercase()
                 val type = when {
-                    path.endsWith(".m3u8", true) -> VideoType.M3U8
-                    path.endsWith(".mpd", true) -> VideoType.DASH
+                    path.endsWith(".m3u8", true) ||
+                        mimeType in setOf("application/vnd.apple.mpegurl", "application/x-mpegurl") ->
+                        VideoType.M3U8
+                    path.endsWith(".mpd", true) || mimeType == "application/dash+xml" ->
+                        VideoType.DASH
                     else -> VideoType.CONTAINER
                 }
-                val quality = Regex("""\\b(\\d{3,4})p\\b""", RegexOption.IGNORE_CASE)
+                val quality = Regex("""\b(\d{3,4})p\b""", RegexOption.IGNORE_CASE)
                     .find(server.name)?.groupValues?.get(1)?.toIntOrNull()
                 val subtitles = server.readPlayerSubtitles()
                 return VideoContainer(
@@ -86,6 +93,7 @@ class OneTwoThreeAnimeParser : AnimeParser() {
     private fun VideoSource.toPlayerMetadata(index: Int): Map<String, String> =
         buildMap {
             put("index", index.toString())
+            mimeType?.let { put("mime_type", it) }
             put("subtitle_count", subtitles.size.toString())
             subtitles.forEachIndexed { subtitleIndex, subtitle ->
                 put("subtitle_${subtitleIndex}_url", subtitle.url)
