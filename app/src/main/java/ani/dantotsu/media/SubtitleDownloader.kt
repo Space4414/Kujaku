@@ -18,31 +18,31 @@ class SubtitleDownloader {
 
     companion object {
         //doesn't really download the subtitles -\_(o_o)_/-
-        suspend fun loadSubtitleType(url: String): SubtitleType =
+        suspend fun loadSubtitleType(
+            url: String,
+            headers: Map<String, String> = emptyMap()
+        ): SubtitleType =
             withContext(Dispatchers.IO) {
-                return@withContext try {
-                    // Initialize the NetworkHelper instance. Replace this line based on how you usually initialize it
+                try {
                     val networkHelper = Injekt.get<NetworkHelper>()
                     val request = Request.Builder()
                         .url(url)
+                        .apply {
+                            headers.forEach { (name, value) -> header(name, value) }
+                        }
                         .build()
 
-                    val response = networkHelper.client.newCall(request).execute()
-
-                    // Check if response is successful
-                    if (response.isSuccessful) {
-                        val responseBody = response.body.string()
-
-
-                        val subtitleType = when {
-                            responseBody.contains("[Script Info]") -> SubtitleType.ASS
-                            responseBody.contains("WEBVTT") -> SubtitleType.VTT
-                            else -> SubtitleType.SRT
+                    networkHelper.client.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) {
+                            SubtitleType.UNKNOWN
+                        } else {
+                            val responseBody = response.body.string()
+                            when {
+                                responseBody.contains("[Script Info]") -> SubtitleType.ASS
+                                responseBody.contains("WEBVTT") -> SubtitleType.VTT
+                                else -> SubtitleType.SRT
+                            }
                         }
-
-                        subtitleType
-                    } else {
-                        SubtitleType.UNKNOWN
                     }
                 } catch (e: Exception) {
                     Logger.log(e)
