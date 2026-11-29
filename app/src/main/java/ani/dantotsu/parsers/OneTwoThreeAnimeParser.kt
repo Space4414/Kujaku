@@ -59,10 +59,10 @@ class OneTwoThreeAnimeParser : AnimeParser() {
         object : VideoExtractor() {
             override val server = server
             override suspend fun extract(): VideoContainer {
-                val url = server.embed.url
+                val path = java.net.URI(server.embed.url).path.orEmpty()
                 val type = when {
-                    url.contains(".m3u8", true) -> VideoType.M3U8
-                    url.contains(".mpd", true) -> VideoType.DASH
+                    path.endsWith(".m3u8", true) -> VideoType.M3U8
+                    path.endsWith(".mpd", true) -> VideoType.DASH
                     else -> VideoType.CONTAINER
                 }
                 val quality = Regex("""\b(\d{3,4})p\b""", RegexOption.IGNORE_CASE)
