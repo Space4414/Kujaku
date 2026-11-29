@@ -61,12 +61,11 @@ object AnimeSources : WatchSources() {
         sources: List<Lazier<BaseParser>>,
         pinnedAnimeSources: List<String>
     ): List<Lazier<BaseParser>> {
-        val pinnedSourcesMap = sources.filter { pinnedAnimeSources.contains(it.name) }
-            .associateBy { it.name }
-        val orderedPinnedSources = pinnedAnimeSources.mapNotNull { name ->
-            pinnedSourcesMap[name]
+        val pinnedNames = pinnedAnimeSources.toSet()
+        val orderedPinnedSources = pinnedAnimeSources.distinct().flatMap { name ->
+            sources.filter { it.name == name }
         }
-        val unpinnedSources = sources.filterNot { pinnedAnimeSources.contains(it.name) }
+        val unpinnedSources = sources.filterNot { it.name in pinnedNames }
         return orderedPinnedSources + unpinnedSources
     }
 }
