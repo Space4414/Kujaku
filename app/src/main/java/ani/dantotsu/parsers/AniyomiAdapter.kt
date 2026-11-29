@@ -740,16 +740,23 @@ private fun friendlySourceError(sourceName: String, e: Throwable): String {
             "$sourceName can't reach ${host ?: "its server"}. Your DNS may be blocking it. " +
                 "Try Settings > Common > Extension-specific DNS."
         }
+        e.message.orEmpty().contains("Cloudflare", true) ->
+            "$sourceName is behind a Cloudflare check the app couldn't solve. Update " +
+                "Android System WebView, or tap the WebView button on this page, solve the " +
+                "check, then try again."
         root is SocketTimeoutException || root.message.orEmpty().contains("timed out", true) ->
             "$sourceName timed out. Check your connection or try again."
         else -> "$sourceName failed: ${(e.message ?: e.javaClass.simpleName).take(90)}"
     }
 }
 
-private suspend fun reportSourceError(sourceName: String, e: Throwable) {
+private suspend fun reportSourceMessage(sourceName: String, message: String) {
     val now = System.currentTimeMillis()
     val last = lastSourceErrorToast[sourceName] ?: 0L
     if (now - last < 15_000L) return // don't spam one toast per request
     lastSourceErrorToast[sourceName] = now
-    withContext(Dispatchers.Main) { snackString(friendlySourceError(sourceName, e)) }
+    withContext(Dispatchers.Main) { snackString(message) }
 }
+
+private suspend fun reportSourceError(sourceName: String, e: Throwable) =
+    reportSourceMessage(sourceName, friendlySourceError(sourceName, e))
