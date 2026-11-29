@@ -20,7 +20,10 @@ object AnimeSources : WatchSources() {
 
         // Initialize with the first value from StateFlow
         val initialExtensions = fromExtensions.first()
-        list = createParsersFromExtensions(initialExtensions) + Lazier(
+        list = sortPinnedAnimeSources(
+            createParsersFromExtensions(initialExtensions),
+            pinnedAnimeSources
+        ) + Lazier(
             { OfflineAnimeParser() },
             "Downloaded"
         )
