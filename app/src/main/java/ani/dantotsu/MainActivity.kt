@@ -214,8 +214,7 @@ class MainActivity : AppCompatActivity() {
         binding.root.doOnAttach {
             initActivity(this)
             val preferences: SourcePreferences = Injekt.get()
-            if (preferences.animeExtensionUpdatesCount()
-                    .get() > 0 || preferences.mangaExtensionUpdatesCount().get() > 0
+            if ((BuildConfig.ANIME_ENABLED && preferences.animeExtensionUpdatesCount().get() > 0) || preferences.mangaExtensionUpdatesCount().get() > 0
             ) {
                 snackString(R.string.extension_updates_available)
                     ?.setDuration(Snackbar.LENGTH_SHORT)
@@ -434,7 +433,13 @@ class MainActivity : AppCompatActivity() {
                 val url = uri.getQueryParameter("url") ?: throw Exception("No url for repo import")
                 val (prefName, name) = when (uri.scheme) {
                     "tachiyomi" -> PrefName.MangaExtensionRepos to "Manga"
-                    "aniyomi" -> PrefName.AnimeExtensionRepos to "Anime"
+                    "aniyomi" -> {
+                        if (!BuildConfig.ANIME_ENABLED) {
+                            toast("Anime extensions are unavailable in this build")
+                            return
+                        }
+                        PrefName.AnimeExtensionRepos to "Anime"
+                    }
                     "novelyomi" -> PrefName.NovelExtensionRepos to "Novel"
                     else -> throw Exception("Invalid scheme")
                 }
