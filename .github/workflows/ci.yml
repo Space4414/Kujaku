@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  push:
+    branches: [anime-fix-1]
   pull_request:
     branches: [main]
   workflow_dispatch:
