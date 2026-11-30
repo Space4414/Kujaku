@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version_number:
-        description: 'Optional version, e.g. 3.2.1 (blank uses automatic version)'
+        description: 'Optional version, e.g. 1.0.0-beta.1 (blank uses automatic version)'
         required: false
         type: string
         default: ''
@@ -63,11 +63,6 @@ jobs:
             fi
           done
           printf '%s' "$KEYSTORE_FILE_B64" | base64 --decode > "$GITHUB_WORKSPACE/kujaku-release.jks"
-          {
-            echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/kujaku-release.jks"
-            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD_SECRET"
-            echo "KEY_ALIAS=$KEY_ALIAS_SECRET"
-            echo "KEY_PASSWORD=$KEY_PASSWORD_SECRET"
           BUILD_NUMBER="${GITHUB_RUN_NUMBER}"
           MAJOR=3
           MINOR=$((2 + BUILD_NUMBER / 10))
@@ -76,8 +71,8 @@ jobs:
           MINOR=$((MINOR % 10))
           VERSION_CORE="$MAJOR.$MINOR.$PATCH"
           if [[ -n "$CUSTOM_VERSION" ]]; then
-            if [[ ! "$CUSTOM_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::Version must use numeric MAJOR.MINOR.PATCH format"
+            if [[ ! "$CUSTOM_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*)?$ ]]; then
+              echo "::error::Version must use MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta.N format"
               exit 1
             fi
             VERSION_CORE="$CUSTOM_VERSION"
@@ -86,6 +81,11 @@ jobs:
             echo "::error::Beta version already exists"
             exit 1
           fi
+          {
+            echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/kujaku-release.jks"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD_SECRET"
+            echo "KEY_ALIAS=$KEY_ALIAS_SECRET"
+            echo "KEY_PASSWORD=$KEY_PASSWORD_SECRET"
           echo "VERSION_NAME=$VERSION_CORE - Beta"
           echo "RELEASE_TAG=beta-v$VERSION_CORE"
           echo "VERSION_CODE=$(($(date +%s) / 60 + 1000000000))"
