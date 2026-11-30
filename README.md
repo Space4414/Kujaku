@@ -13,6 +13,7 @@
   <a href="https://github.com/Space4414/Kujaku/actions/workflows/beta.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/Space4414/Kujaku/beta.yml?branch=main&style=for-the-badge&logo=github-actions&label=Build" alt="Build status"/>
   </a>
+  <a href="https://github.com/Space4414/Kujaku/releases"><img src="https://img.shields.io/github/downloads/Space4414/Kujaku/total?style=for-the-badge&logo=github&label=Downloads" alt="Total release downloads"/></a>
   <img src="https://img.shields.io/badge/Android-5.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 5.0 and newer"/>
   <img src="https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin"/>
   <img src="https://img.shields.io/badge/License-UPL-8A2BE2?style=for-the-badge" alt="Unabandon Public License"/>
