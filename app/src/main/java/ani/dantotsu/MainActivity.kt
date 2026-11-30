@@ -46,6 +46,7 @@ import ani.dantotsu.home.NoInternet
 import ani.dantotsu.media.MediaDetailsActivity
 import ani.dantotsu.notifications.TaskScheduler
 import ani.dantotsu.others.CustomBottomDialog
+import ani.dantotsu.others.WhatsNew
 import ani.dantotsu.others.calc.CalcActivity
 import ani.dantotsu.profile.ProfileActivity
 import ani.dantotsu.profile.activity.FeedActivity
@@ -213,6 +214,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.root.doOnAttach {
             initActivity(this)
+            WhatsNew.showIfNeeded(this)
             val preferences: SourcePreferences = Injekt.get()
             if ((BuildConfig.ANIME_ENABLED && preferences.animeExtensionUpdatesCount().get() > 0) || preferences.mangaExtensionUpdatesCount().get() > 0
             ) {
