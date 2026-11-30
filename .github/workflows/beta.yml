@@ -3,6 +3,11 @@ name: Build and Publish Beta
 on:
   workflow_dispatch:
     inputs:
+      version_number:
+        description: 'Optional version, e.g. 3.2.1 (blank uses automatic version)'
+        required: false
+        type: string
+        default: ''
       release_notes:
         description: 'Optional notes for this Beta release'
         required: false
@@ -44,6 +49,7 @@ jobs:
 
       - name: Configure production signing key
         env:
+          CUSTOM_VERSION: ${{ inputs.version_number }}
           KEYSTORE_FILE_B64: ${{ secrets.KEYSTORE_FILE }}
           KEYSTORE_PASSWORD_SECRET: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS_SECRET: ${{ secrets.KEY_ALIAS }}
@@ -69,6 +75,17 @@ jobs:
           MAJOR=$((MAJOR + MINOR / 10))
           MINOR=$((MINOR % 10))
           VERSION_CORE="$MAJOR.$MINOR.$PATCH"
+          if [[ -n "$CUSTOM_VERSION" ]]; then
+            if [[ ! "$CUSTOM_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Version must use numeric MAJOR.MINOR.PATCH format"
+              exit 1
+            fi
+            VERSION_CORE="$CUSTOM_VERSION"
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/beta-v$VERSION_CORE" >/dev/null 2>&1; then
+            echo "::error::Beta version already exists"
+            exit 1
+          fi
           echo "VERSION_NAME=$VERSION_CORE - Beta"
           echo "RELEASE_TAG=beta-v$VERSION_CORE"
           echo "VERSION_CODE=$(($(date +%s) / 60 + 1000000000))"
