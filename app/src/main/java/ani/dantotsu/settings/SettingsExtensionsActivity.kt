@@ -253,7 +253,7 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                         }
 
                     )
-                ).filterNotNull()
+                ).filterNotNull().toCollection(ArrayList())
             )
             settingsRecyclerView.apply {
                 layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
