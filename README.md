@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>A manga-first Android app with built-in sources, a polished reader, and AniList tracking.</strong><br/>
+  <strong>A manga reader and AniList client for Android, with built-in manga sources and anime progress tracking.</strong><br/>
   <sub>Built on Dantotsu, with support for older Android phones and no mandatory extensions.</sub>
 </p>
 
@@ -13,10 +13,16 @@
   <a href="https://github.com/Space4414/Kujaku/actions/workflows/beta.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/Space4414/Kujaku/beta.yml?branch=main&style=for-the-badge&logo=github-actions&label=Build" alt="Build status"/>
   </a>
-  <a href="https://github.com/Space4414/Kujaku/releases"><img src="https://img.shields.io/github/downloads/Space4414/Kujaku/total?style=for-the-badge&logo=github&label=Downloads" alt="Total release downloads"/></a>
   <img src="https://img.shields.io/badge/Android-5.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 5.0 and newer"/>
   <img src="https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin"/>
   <img src="https://img.shields.io/badge/License-UPL-8A2BE2?style=for-the-badge" alt="Unabandon Public License"/>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Space4414/Kujaku/releases"><img src="https://img.shields.io/github/downloads/Space4414/Kujaku/total?style=for-the-badge&logo=github&label=Downloads" alt="Total release downloads"/></a>
+  <img src="https://img.shields.io/badge/Manga-Reader-087E8B?style=for-the-badge&logo=bookstack&logoColor=white" alt="Manga reader"/>
+  <img src="https://img.shields.io/badge/AniList-Tracking-02A9FF?style=for-the-badge&logo=anilist&logoColor=white" alt="AniList tracking"/>
+  <img src="https://img.shields.io/badge/Anime-Progress%20Tracking-4B3F72?style=for-the-badge" alt="Anime progress tracking"/>
 </p>
 
 <p align="center">
@@ -36,7 +42,7 @@
 
 ## What is Kujaku?
 
-**Kujaku** is an open-source Android app for tracking and reading manga. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions.
+**Kujaku** is an open-source Android app for reading manga and tracking anime and manga progress through AniList. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs anime and manga progress with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions.
 
 It's a personal project that I decided to share with the community, so expect an app that's made with care but still growing. This is another **vibe-coded** project of mine so nothing is guaranteed but I'll try.
 
@@ -57,7 +63,7 @@ Kujaku (孔雀) means *peacock* in Japanese. I saw a video of Malfoid casting a 
 - ✨ **Smooth, polished UI** that's easy on the eyes.
 - 📚 **Built-in manga sources** through Kotatsu Parsers Redo. No extensions needed, and the sources keep getting updates as the upstream project updates.
 - 🔌 **Extension support** for people who still want to use them (see [Known issues](#known-issues--roadmap)).
-- 🔖 **AniList integration** to track what you read.
+- 🔖 **AniList integration** to track manga reading and anime watching progress.
 - 👤 **MyAnimeList** and **Discord Rich Presence** support. Your Discord profile shows what you're reading as *Watching Kujaku*.
 - ⬇️ **Downloads** for supported media.
 - 🎨 **Themes and appearance customization.**
@@ -92,7 +98,7 @@ Feature availability may depend on external services, sources, and your device.
 
 Kujaku is almost ready for its first stable release, but a few things are still not working properly, and I'd rather be upfront about them:
 
-- ❌ **Anime features** are excluded from stable and beta builds.
+- ℹ️ **Anime streaming** is not part of Kujaku's stable or beta builds. Anime progress tracking remains available through AniList.
 - ⚠️ **Installed manga extensions** may not work reliably. Built-in sources are separate.
 - ⏳ **Novel reading** is planned.
 
