@@ -33,7 +33,7 @@ object WhatsNew {
             delay(1200)
             if (activity.isFinishing || activity.isDestroyed) return@launch
 
-            val releaseVersion = installedVersion.removeSuffix("-beta")
+            val releaseVersion = installedVersion.removeSuffix("-beta").substringBefore(" - Beta").trim()
             val tag = if (BuildConfig.BUILD_TYPE == "beta") {
                 "beta-v$releaseVersion"
             } else {
