@@ -126,7 +126,7 @@ jobs:
           git tag "$RELEASE_TAG" "$GITHUB_SHA"
           git push origin "refs/tags/$RELEASE_TAG"
 
-      - name: Publish Beta GitHub Release
+      - name: Create Beta draft release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
@@ -134,7 +134,7 @@ jobs:
           body_path: beta-changelog.md
           files: app/build/outputs/apk/fdroid/beta/*.apk
           prerelease: true
-          draft: false
+          draft: true
           overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
