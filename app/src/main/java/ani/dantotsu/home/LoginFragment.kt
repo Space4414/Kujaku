@@ -90,7 +90,7 @@ class LoginFragment : Fragment() {
 
     private fun showComingSoon() {
         requireActivity().customAlertDialog().apply {
-            setTitle("Comming Soon!")
+            setTitle("Soon!")
             setPosButton(R.string.ok) { }
         }.show()
     }
