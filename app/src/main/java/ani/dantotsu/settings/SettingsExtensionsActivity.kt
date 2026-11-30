@@ -11,6 +11,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.LinearLayoutManager
 import ani.dantotsu.R
+import ani.dantotsu.BuildConfig
 import ani.dantotsu.copyToClipboard
 import ani.dantotsu.databinding.ActivitySettingsExtensionsBinding
 import ani.dantotsu.databinding.DialogUserAgentBinding
@@ -81,7 +82,7 @@ class SettingsExtensionsActivity : AppCompatActivity() {
 
             settingsRecyclerView.adapter = SettingsAdapter(
                 arrayListOf(
-                    Settings(
+                    if (BuildConfig.ANIME_ENABLED) Settings(
                         type = 1,
                         name = getString(R.string.anime_add_repository),
                         desc = getString(R.string.anime_add_repository_desc),
@@ -105,7 +106,7 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                         attach = {
                             setExtensionOutput(it.attachView, MediaType.ANIME)
                         }
-                    ),
+                    ) else null,
                     Settings(
                         type = 1,
                         name = getString(R.string.manga_add_repository),
@@ -252,7 +253,7 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                         }
 
                     )
-                )
+                ).filterNotNull().toCollection(ArrayList())
             )
             settingsRecyclerView.apply {
                 layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)

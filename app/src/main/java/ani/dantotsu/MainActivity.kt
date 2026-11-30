@@ -46,6 +46,7 @@ import ani.dantotsu.home.NoInternet
 import ani.dantotsu.media.MediaDetailsActivity
 import ani.dantotsu.notifications.TaskScheduler
 import ani.dantotsu.others.CustomBottomDialog
+import ani.dantotsu.others.WhatsNew
 import ani.dantotsu.others.calc.CalcActivity
 import ani.dantotsu.profile.ProfileActivity
 import ani.dantotsu.profile.activity.FeedActivity
@@ -213,9 +214,9 @@ class MainActivity : AppCompatActivity() {
 
         binding.root.doOnAttach {
             initActivity(this)
+            WhatsNew.showIfNeeded(this)
             val preferences: SourcePreferences = Injekt.get()
-            if (preferences.animeExtensionUpdatesCount()
-                    .get() > 0 || preferences.mangaExtensionUpdatesCount().get() > 0
+            if ((BuildConfig.ANIME_ENABLED && preferences.animeExtensionUpdatesCount().get() > 0) || preferences.mangaExtensionUpdatesCount().get() > 0
             ) {
                 snackString(R.string.extension_updates_available)
                     ?.setDuration(Snackbar.LENGTH_SHORT)
@@ -243,6 +244,7 @@ class MainActivity : AppCompatActivity() {
             mainViewPager.adapter =
                 ViewPagerAdapter(supportFragmentManager, lifecycle)
             mainViewPager.setPageTransformer(ZoomOutPageTransformer())
+            if (!BuildConfig.ANIME_ENABLED) selectedOption = if (selectedOption == 2) 1 else 0
             navbar.selectTabAt(selectedOption)
             navbar.setOnTabSelectListener(object :
                 AnimatedBottomBar.OnTabSelectListener {
@@ -433,7 +435,13 @@ class MainActivity : AppCompatActivity() {
                 val url = uri.getQueryParameter("url") ?: throw Exception("No url for repo import")
                 val (prefName, name) = when (uri.scheme) {
                     "tachiyomi" -> PrefName.MangaExtensionRepos to "Manga"
-                    "aniyomi" -> PrefName.AnimeExtensionRepos to "Anime"
+                    "aniyomi" -> {
+                        if (!BuildConfig.ANIME_ENABLED) {
+                            toast("Anime extensions are unavailable in this build")
+                            return
+                        }
+                        PrefName.AnimeExtensionRepos to "Anime"
+                    }
                     "novelyomi" -> PrefName.NovelExtensionRepos to "Novel"
                     else -> throw Exception("Invalid scheme")
                 }
@@ -526,10 +534,10 @@ class MainActivity : AppCompatActivity() {
     private class ViewPagerAdapter(fragmentManager: FragmentManager, lifecycle: Lifecycle) :
         FragmentStateAdapter(fragmentManager, lifecycle) {
 
-        override fun getItemCount(): Int = 3
+        override fun getItemCount(): Int = if (BuildConfig.ANIME_ENABLED) 3 else 2
 
         override fun createFragment(position: Int): Fragment {
-            when (position) {
+            when (if (BuildConfig.ANIME_ENABLED) position else position + 1) {
                 0 -> return AnimeFragment()
                 1 -> return if (Anilist.token != null) HomeFragment() else LoginFragment()
                 2 -> return MangaFragment()

@@ -1107,4 +1107,6 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="failed_to_load">Failed to load</string>
     <string name="studios">Studios</string>
 
+    <string name="whats_new_title">What’s New in Kujaku %1$s</string>
+    <string name="whats_new_close">Got it</string>
 </resources>

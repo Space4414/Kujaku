@@ -25,6 +25,7 @@ object Discord {
         get() = when (BuildConfig.BUILD_TYPE) {
             "alpha" -> "Kujaku \u03B1"
             "debug" -> "Kujaku \u03B2"
+            "beta" -> "Kujaku ß"
             else -> "Kujaku"
         }
 

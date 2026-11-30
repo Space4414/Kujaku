@@ -50,7 +50,8 @@ android {
 
     buildTypes {
         alpha {
-            applicationIdSuffix ".beta" // keep as beta by popular request
+            buildConfigField 'boolean', 'ANIME_ENABLED', 'true'
+            applicationIdSuffix ".alpha"
             manifestPlaceholders.icon_placeholder = "@mipmap/ic_launcher_alpha"
             manifestPlaceholders.icon_placeholder_round = "@mipmap/ic_launcher_alpha_round"
             debuggable System.getenv("CI") == null
@@ -58,13 +59,25 @@ android {
             if (System.getenv("KEYSTORE_FILE")) signingConfig signingConfigs.release
         }
         debug {
+            buildConfigField 'boolean', 'ANIME_ENABLED', 'true'
             applicationIdSuffix ".beta"
             manifestPlaceholders.icon_placeholder = "@mipmap/ic_launcher_beta"
             manifestPlaceholders.icon_placeholder_round = "@mipmap/ic_launcher_beta_round"
             debuggable false
             if (System.getenv("KEYSTORE_FILE")) signingConfig signingConfigs.release
         }
+        beta {
+            initWith release
+            buildConfigField 'boolean', 'ANIME_ENABLED', 'false'
+            matchingFallbacks = ['release']
+            applicationIdSuffix ".beta"
+            versionNameSuffix "-beta"
+            manifestPlaceholders.icon_placeholder = "@mipmap/ic_launcher_beta"
+            manifestPlaceholders.icon_placeholder_round = "@mipmap/ic_launcher_beta_round"
+            if (System.getenv("KEYSTORE_FILE")) signingConfig signingConfigs.release
+        }
         release {
+            buildConfigField 'boolean', 'ANIME_ENABLED', 'false'
             manifestPlaceholders.icon_placeholder = "@mipmap/ic_launcher"
             manifestPlaceholders.icon_placeholder_round = "@mipmap/ic_launcher_round"
             debuggable false

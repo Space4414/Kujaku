@@ -78,15 +78,26 @@ jobs:
           CI: 'true'
         run: ./gradlew assembleFdroidRelease --stacktrace --no-configuration-cache --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx5g -Dfile.encoding=UTF-8'
 
+      - name: Generate stable changelog
+        run: |
+          set -euo pipefail
+          previous=$(git tag --merged HEAD --list 'v[0-9]*' --sort=-version:refname | grep -Fvx "$GITHUB_REF_NAME" | head -n 1 || true)
+          range=HEAD
+          if [[ -n "$previous" ]]; then range="$previous..HEAD"; fi
+          {
+            echo "## 🦚 Kujaku $VERSION_NAME"
+            echo
+            echo "### What's New"
+            echo
+            git log --no-merges --format='- %s (%h)' "$range"
+          } > stable-changelog.md
+
       - name: Publish Stable GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: "Kujaku ${{ env.VERSION_NAME }}"
-          body: |
-            ## 🦚 Kujaku ${{ env.VERSION_NAME }}
-
-            Stable release built from tag `${{ github.ref_name }}`.
+          body_path: stable-changelog.md
           files: app/build/outputs/apk/fdroid/release/*.apk
           prerelease: false
           draft: false

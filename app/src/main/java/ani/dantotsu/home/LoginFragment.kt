@@ -12,7 +12,6 @@ import ani.dantotsu.R
 import ani.dantotsu.connections.anilist.Anilist
 import ani.dantotsu.databinding.DialogUserAgentBinding
 import ani.dantotsu.databinding.FragmentLoginBinding
-import ani.dantotsu.openLinkInBrowser
 import ani.dantotsu.settings.saving.internal.PreferenceKeystore
 import ani.dantotsu.settings.saving.internal.PreferencePackager
 import ani.dantotsu.toast
@@ -35,9 +34,9 @@ class LoginFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.loginButton.setOnClickListener { Anilist.loginIntent(requireActivity()) }
-        binding.loginDiscord.setOnClickListener { openLinkInBrowser(getString(R.string.discord)) }
-        binding.loginGithub.setOnClickListener { openLinkInBrowser(getString(R.string.github)) }
-        binding.loginTelegram.setOnClickListener { openLinkInBrowser(getString(R.string.telegram)) }
+        binding.loginDiscord.setOnClickListener { showComingSoon() }
+        
+        binding.loginTelegram.setOnClickListener { showComingSoon() }
 
         val openDocumentLauncher =
             registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -87,6 +86,13 @@ class LoginFragment : Fragment() {
         binding.importSettingsButton.setOnClickListener {
             openDocumentLauncher.launch(arrayOf("*/*"))
         }
+    }
+
+    private fun showComingSoon() {
+        requireActivity().customAlertDialog().apply {
+            setTitle("Soon!")
+            setPosButton(R.string.ok) { }
+        }.show()
     }
 
     private fun passwordAlertDialog(callback: (CharArray?) -> Unit) {

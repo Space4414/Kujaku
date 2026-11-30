@@ -16,6 +16,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.documentfile.provider.DocumentFile
 import androidx.recyclerview.widget.LinearLayoutManager
 import ani.dantotsu.R
+import ani.dantotsu.BuildConfig
 import ani.dantotsu.connections.anilist.Anilist
 import ani.dantotsu.databinding.ActivitySettingsCommonBinding
 import ani.dantotsu.databinding.DialogSetPasswordBinding
@@ -403,9 +404,13 @@ class SettingsCommonActivity : AppCompatActivity() {
                 layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
                 setHasFixedSize(true)
             }
+            uiSettingsAnime.isVisible = BuildConfig.ANIME_ENABLED
+            if (!BuildConfig.ANIME_ENABLED && PrefManager.getVal<Int>(PrefName.DefaultStartUpTab) == 0) {
+                PrefManager.setVal(PrefName.DefaultStartUpTab, 1)
+            }
             var previousStart: View =
                 when (PrefManager.getVal<Int>(PrefName.DefaultStartUpTab)) {
-                    0 -> uiSettingsAnime
+                    0 -> if (BuildConfig.ANIME_ENABLED) uiSettingsAnime else uiSettingsHome
                     1 -> uiSettingsHome
                     2 -> uiSettingsManga
                     else -> uiSettingsHome

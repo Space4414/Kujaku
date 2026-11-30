@@ -107,6 +107,7 @@ class SettingsActivity : AppCompatActivity() {
                         },
                         isActivity = true
                     ),
+                    *if (BuildConfig.ANIME_ENABLED) arrayOf(
                     Settings(
                         type = 1,
                         name = getString(R.string.anime),
@@ -116,7 +117,8 @@ class SettingsActivity : AppCompatActivity() {
                             startActivity(Intent(context, SettingsAnimeActivity::class.java))
                         },
                         isActivity = true
-                    ),
+                    )
+                    ) else emptyArray(),
                     Settings(
                         type = 1,
                         name = getString(R.string.manga),
