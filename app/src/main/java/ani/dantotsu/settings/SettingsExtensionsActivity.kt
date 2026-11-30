@@ -106,8 +106,7 @@ class SettingsExtensionsActivity : AppCompatActivity() {
                         attach = {
                             setExtensionOutput(it.attachView, MediaType.ANIME)
                         }
-                    ),
-                    else null,
+                    ) else null,
                     Settings(
                         type = 1,
                         name = getString(R.string.manga_add_repository),
