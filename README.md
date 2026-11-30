@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>A smooth, good-looking Android app for anime and manga, with sources built right in.</strong><br/>
-  <sub>Built on Dantotsu, made for people who don't want to install extensions (and for older Android phones too).</sub>
+  <strong>A manga reader and AniList client for Android, with built-in manga sources and anime progress tracking.</strong><br/>
+  <sub>Built on Dantotsu, with support for older Android phones and no mandatory extensions.</sub>
 </p>
 
 <p align="center">
@@ -19,48 +19,35 @@
 </p>
 
 <p align="center">
-<a href="https://ylat.app/proof/kujaku/featured"><img src="https://ylat.app/badge/kujaku/featured.sticker.svg" alt="YLAT: 7 Yos (listed)" width="257" height="54"></a>
+  <a href="https://github.com/Space4414/Kujaku/releases"><img src="https://img.shields.io/github/downloads/Space4414/Kujaku/total?style=for-the-badge&logo=github&label=Downloads" alt="Total release downloads"/></a>
+  <img src="https://img.shields.io/badge/Manga-Reader-087E8B?style=for-the-badge&logo=bookstack&logoColor=white" alt="Manga reader"/>
+  <img src="https://img.shields.io/badge/AniList-Tracking-02A9FF?style=for-the-badge&logo=anilist&logoColor=white" alt="AniList tracking"/>
+  <img src="https://img.shields.io/badge/Anime-Progress%20Tracking-4B3F72?style=for-the-badge" alt="Anime progress tracking"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Space4414/Kujaku/stargazers"><img src="https://img.shields.io/github/stars/Space4414/Kujaku?style=flat&logo=github&color=yellow" alt="GitHub stars"/></a>
-  <a href="https://github.com/Space4414/Kujaku/forks"><img src="https://img.shields.io/github/forks/Space4414/Kujaku?style=flat&logo=github&color=blue" alt="GitHub forks"/></a>
-  <a href="https://github.com/Space4414/Kujaku/issues"><img src="https://img.shields.io/github/issues/Space4414/Kujaku?style=flat&color=orange" alt="Open issues"/></a>
-  <a href="https://github.com/Space4414/Kujaku/pulls"><img src="https://img.shields.io/github/issues-pr/Space4414/Kujaku?style=flat&color=brightgreen" alt="Open pull requests"/></a>
-  <img src="https://img.shields.io/github/last-commit/Space4414/Kujaku?style=flat&color=blueviolet" alt="Last commit"/>
-  <img src="https://img.shields.io/github/contributors/Space4414/Kujaku?style=flat&color=informational" alt="Contributors"/>
+<a href="https://ylat.app/proof/kujaku/featured"><img src="https://ylat.app/badge/kujaku/featured.sticker.svg" alt="YLAT: 7 Yos (listed)" width="257" height="54"></a>
 </p>
 
 ---
 
 ## What is Kujaku?
 
-**Kujaku** is an open-source Android app for tracking and reading anime and manga. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions.
+**Kujaku** is an open-source Android app for reading manga and tracking anime and manga progress through AniList. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs anime and manga progress with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions, this was done especially for Android 5-7 devices that don't support installing modern extensions.
 
 It's a personal project that I decided to share with the community, so expect an app that's made with care but still growing. This is another **vibe-coded** project of mine so nothing is guaranteed but I'll try.
 
-## Why I made it
-
-A few reasons, honestly:
-
-- **The UI.** The main reason I built Kujaku is how it looks and feels. I wanted a smooth, clean experience, and Dantotsu's foundation gave me a great base to build that on.
-- **Older Android phones.** Keiyoushi extensions stopped supporting Android 7 and now need Android 8+. I use a legacy Android device myself, and I didn't want to be locked out of reading manga just because my phone is old. Kujaku supports Android 5.0 and up. You can use the in-app sources to Android 5+ phones too not just Android 7+ devices.
-- **No extension hassle.** I never liked installing extensions. Kujaku comes with [Kotatsu Parsers Redo](https://github.com/clquwu/kotatsu-parsers-redo) built in as a source, so you don't have to install anything extra to find manga.
-
-## Why "Kujaku"?
-
-Kujaku (孔雀) means *peacock* in Japanese. I saw a video of Malfoid casting a Patronus charm, and it turned out to be a peacock. I loved that idea so much that I decided to name an app after it. 🦚
 
 ## Features
 
 - ✨ **Smooth, polished UI** that's easy on the eyes.
 - 📚 **Built-in manga sources** through Kotatsu Parsers Redo. No extensions needed, and the sources keep getting updates as the upstream project updates.
 - 🔌 **Extension support** for people who still want to use them (see [Known issues](#known-issues--roadmap)).
-- 🔖 **AniList integration** to track what you read and watch.
+- 🔖 **AniList integration** to track manga reading and anime watching progress.
 - 👤 **MyAnimeList** and **Discord Rich Presence** support. Your Discord profile shows what you're reading as *Watching Kujaku*.
 - ⬇️ **Downloads** for supported media.
 - 🎨 **Themes and appearance customization.**
-- ⚙️ **Reader, playback, and app settings** to set things up your way.
+- ⚙️ **Reader and app settings** to set things up your way.
 - 📱 **Works on Android 5.0 and up**, including older phones.
 
 Feature availability may depend on external services, sources, and your device.
@@ -91,11 +78,11 @@ Feature availability may depend on external services, sources, and your device.
 
 Kujaku is almost ready for its first stable release, but a few things are still not working properly, and I'd rather be upfront about them:
 
-- ❌ **Anime streaming** doesn't work yet.
-- ❌ **Installed manga extensions** can't fetch manga from their sources yet. The built-in Kotatsu Parsers Redo sources are not affected.
-- ⏳ **Novel Reading** coming soon !
+- ℹ️ **Anime streaming** is not part of Kujaku's stable or beta builds. Anime progress tracking remains available through AniList.
+- ⚠️ **Installed manga extensions** may not work reliably. Built-in sources are separate.
+- ⏳ **Novel reading** is planned.
 
-**Plan:** I'm fixing manga extensions first, then moving on to anime streaming. If you find other bugs, please [open an issue](https://github.com/Space4414/Kujaku/issues/new).
+**Plan:** Improve manga reading and extension compatibility. If you find bugs, please [open an issue](https://github.com/Space4414/Kujaku/issues/new).
 
 ## Manga source integration
 
@@ -105,12 +92,15 @@ When Kotatsu Parsers Redo gets updates, Kujaku can pick them up too. Source avai
 
 ## Get Kujaku
 
-The first **stable release hasn't been published yet**. When it is, it will be available on the Releases page.
+Choose the build that fits your needs.
 
-- **[GitHub Releases](https://github.com/Space4414/Kujaku/releases)**: stable releases (coming soon).
-- **[GitHub Actions](https://github.com/Space4414/Kujaku/actions)**: development builds and workflow artifacts.
+- **Stable:** Public manga-only releases, when available.
+- **Beta:** Manga-only prereleases for testing upcoming versions.
+- **Alpha:** Development builds with experimental features, including anime functionality. Not intended for everyday use.
 
-Development builds are for testing and may contain bugs or unfinished features. Always check the workflow result and artifact details before installing one.
+Download published stable and beta builds from [GitHub Releases](https://github.com/Space4414/Kujaku/releases). Alpha builds are for development and are not published as release downloads.
+
+
 
 ## Also check out this : 
 <p align="center">
