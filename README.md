@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>A smooth, good-looking Android app for anime and manga, with sources built right in.</strong><br/>
-  <sub>Built on Dantotsu, made for people who don't want to install extensions (and for older Android phones too).</sub>
+  <strong>A manga-first Android app with built-in sources, a polished reader, and AniList tracking.</strong><br/>
+  <sub>Built on Dantotsu, with support for older Android phones and no mandatory extensions.</sub>
 </p>
 
 <p align="center">
@@ -35,7 +35,7 @@
 
 ## What is Kujaku?
 
-**Kujaku** is an open-source Android app for tracking and reading anime and manga. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions.
+**Kujaku** is an open-source Android app for tracking and reading manga. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions.
 
 It's a personal project that I decided to share with the community, so expect an app that's made with care but still growing. This is another **vibe-coded** project of mine so nothing is guaranteed but I'll try.
 
@@ -56,11 +56,11 @@ Kujaku (孔雀) means *peacock* in Japanese. I saw a video of Malfoid casting a 
 - ✨ **Smooth, polished UI** that's easy on the eyes.
 - 📚 **Built-in manga sources** through Kotatsu Parsers Redo. No extensions needed, and the sources keep getting updates as the upstream project updates.
 - 🔌 **Extension support** for people who still want to use them (see [Known issues](#known-issues--roadmap)).
-- 🔖 **AniList integration** to track what you read and watch.
+- 🔖 **AniList integration** to track what you read.
 - 👤 **MyAnimeList** and **Discord Rich Presence** support. Your Discord profile shows what you're reading as *Watching Kujaku*.
 - ⬇️ **Downloads** for supported media.
 - 🎨 **Themes and appearance customization.**
-- ⚙️ **Reader, playback, and app settings** to set things up your way.
+- ⚙️ **Reader and app settings** to set things up your way.
 - 📱 **Works on Android 5.0 and up**, including older phones.
 
 Feature availability may depend on external services, sources, and your device.
@@ -91,11 +91,11 @@ Feature availability may depend on external services, sources, and your device.
 
 Kujaku is almost ready for its first stable release, but a few things are still not working properly, and I'd rather be upfront about them:
 
-- ❌ **Anime streaming** doesn't work yet.
-- ❌ **Installed manga extensions** can't fetch manga from their sources yet. The built-in Kotatsu Parsers Redo sources are not affected.
-- ⏳ **Novel Reading** coming soon !
+- ❌ **Anime features** are excluded from stable and beta builds.
+- ⚠️ **Installed manga extensions** may not work reliably. Built-in sources are separate.
+- ⏳ **Novel reading** is planned.
 
-**Plan:** I'm fixing manga extensions first, then moving on to anime streaming. If you find other bugs, please [open an issue](https://github.com/Space4414/Kujaku/issues/new).
+**Plan:** Improve manga reading and extension compatibility. If you find bugs, please [open an issue](https://github.com/Space4414/Kujaku/issues/new).
 
 ## Manga source integration
 
@@ -105,12 +105,14 @@ When Kotatsu Parsers Redo gets updates, Kujaku can pick them up too. Source avai
 
 ## Get Kujaku
 
-The first **stable release hasn't been published yet**. When it is, it will be available on the Releases page.
+Choose the build that fits your needs.
 
-- **[GitHub Releases](https://github.com/Space4414/Kujaku/releases)**: stable releases (coming soon).
-- **[GitHub Actions](https://github.com/Space4414/Kujaku/actions)**: development builds and workflow artifacts.
+- **Stable:** Public manga-only releases, when available.
+- **Beta:** Manga-only prereleases for testing upcoming versions.
+- **Alpha:** Development builds with experimental features, including anime functionality. Not intended for everyday use.
 
-Development builds are for testing and may contain bugs or unfinished features. Always check the workflow result and artifact details before installing one.
+Download published stable and beta builds from [GitHub Releases](https://github.com/Space4414/Kujaku/releases). Alpha builds are for development and are not published as release downloads.
+
 
 ## Also check out this : 
 <p align="center">
