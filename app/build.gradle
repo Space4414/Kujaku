@@ -71,7 +71,8 @@ android {
             buildConfigField 'boolean', 'ANIME_ENABLED', 'false'
             matchingFallbacks = ['release']
             applicationIdSuffix ".beta"
-            versionNameSuffix "-beta"
+            // Preserve an explicit beta prerelease version instead of appending beta twice.
+        if (!releaseVersionName.contains("-beta")) versionNameSuffix "-beta"
             manifestPlaceholders.icon_placeholder = "@mipmap/ic_launcher_beta"
             manifestPlaceholders.icon_placeholder_round = "@mipmap/ic_launcher_beta_round"
             if (System.getenv("KEYSTORE_FILE")) signingConfig signingConfigs.release
