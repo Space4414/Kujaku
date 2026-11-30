@@ -42,21 +42,10 @@
 
 ## What is Kujaku?
 
-**Kujaku** is an open-source Android app for reading manga and tracking anime and manga progress through AniList. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs anime and manga progress with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions.
+**Kujaku** is an open-source Android app for reading manga and tracking anime and manga progress through AniList. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs anime and manga progress with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions, this was done especially for Android 5-7 devices that don't support installing modern extensions.
 
 It's a personal project that I decided to share with the community, so expect an app that's made with care but still growing. This is another **vibe-coded** project of mine so nothing is guaranteed but I'll try.
 
-## Why I made it
-
-A few reasons, honestly:
-
-- **The UI.** The main reason I built Kujaku is how it looks and feels. I wanted a smooth, clean experience, and Dantotsu's foundation gave me a great base to build that on.
-- **Older Android phones.** Keiyoushi extensions stopped supporting Android 7 and now need Android 8+. I use a legacy Android device myself, and I didn't want to be locked out of reading manga just because my phone is old. Kujaku supports Android 5.0 and up. You can use the in-app sources to Android 5+ phones too not just Android 7+ devices.
-- **No extension hassle.** I never liked installing extensions. Kujaku comes with [Kotatsu Parsers Redo](https://github.com/clquwu/kotatsu-parsers-redo) built in as a source, so you don't have to install anything extra to find manga.
-
-## Why "Kujaku"?
-
-Kujaku (孔雀) means *peacock* in Japanese. I saw a video of Malfoid casting a Patronus charm, and it turned out to be a peacock. I loved that idea so much that I decided to name an app after it. 🦚
 
 ## Features
 
@@ -119,6 +108,7 @@ Choose the build that fits your needs.
 - **Alpha:** Development builds with experimental features, including anime functionality. Not intended for everyday use.
 
 Download published stable and beta builds from [GitHub Releases](https://github.com/Space4414/Kujaku/releases). Alpha builds are for development and are not published as release downloads.
+
 
 
 ## Also check out this : 
