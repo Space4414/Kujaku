@@ -99,6 +99,26 @@ jobs:
           CI: 'true'
         run: ./gradlew assembleFdroidBeta --stacktrace --no-configuration-cache --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx5g -Dfile.encoding=UTF-8'
 
+      - name: Generate beta changelog
+        env:
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          previous=$(git describe --tags --match 'beta-v*' --abbrev=0 HEAD 2>/dev/null || true)
+          range=HEAD
+          if [[ -n "$previous" ]]; then range="$previous..HEAD"; fi
+          {
+            echo "## Changes"
+            echo
+            git log --no-merges --format='- %s (%h)' "$range"
+            echo
+            if [[ -n "$RELEASE_NOTES" ]]; then
+              echo "## Release notes"
+              printf '%s\n\n' "$RELEASE_NOTES"
+            fi
+            echo "This is a pre-release build for testing."
+          } > beta-changelog.md
+
       - name: Move beta-latest tag to this build
         run: |
           git tag -f beta-latest "$GITHUB_SHA"
@@ -111,12 +131,7 @@ jobs:
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           name: "Kujaku ${{ env.VERSION_NAME }}"
-          body: |
-            ## 🦚 Kujaku ${{ env.VERSION_NAME }}
-
-            ${{ inputs.release_notes }}
-
-            This is a pre-release build for testing.
+          body_path: beta-changelog.md
           files: app/build/outputs/apk/fdroid/beta/*.apk
           prerelease: true
           draft: false
