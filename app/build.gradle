@@ -74,7 +74,7 @@ android {
             versionNameSuffix "-beta"
             manifestPlaceholders.icon_placeholder = "@mipmap/ic_launcher_beta"
             manifestPlaceholders.icon_placeholder_round = "@mipmap/ic_launcher_beta_round"
-            signingConfig signingConfigs.debug
+            if (System.getenv("KEYSTORE_FILE")) signingConfig signingConfigs.release
         }
         release {
             buildConfigField 'boolean', 'ANIME_ENABLED', 'false'
