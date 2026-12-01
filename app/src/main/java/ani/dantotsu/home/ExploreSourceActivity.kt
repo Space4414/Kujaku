@@ -232,7 +232,7 @@ class ExploreSourceActivity : AppCompatActivity() {
                 }
                 return@launch
             }
-            pageOffset += 1
+            pageOffset += page.size
             results.addAll(page)
             resultsAdapter.submit(results)
             message.isVisible = false
