@@ -23,11 +23,23 @@ import org.koitharu.kotatsu.parsers.model.MangaListFilterCapabilities
 import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.parsers.model.MangaParserSource
+import org.koitharu.kotatsu.parsers.InternalParsersApi
 import org.koitharu.kotatsu.parsers.model.MangaState as KotatsuState
 import org.koitharu.kotatsu.parsers.model.MangaTag as KotatsuTag
 import java.util.Locale
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+
+/** Source-provided metadata used by Kujaku's native manga information screen. */
+data class KotatsuMangaMetadata(
+    val rating: Float?,
+    val genres: List<String>,
+    val authors: List<String>,
+    val alternativeTitles: List<String>,
+    val description: String?,
+    val status: String?,
+    val chapterCount: Int?,
+)
 
 /** Adapts one Kotatsu parser to Kujaku's existing manga-source contract. */
 class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaParser() {
@@ -56,6 +68,40 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
 
     /** Filter capabilities declared by this source. */
     val filterCapabilities: MangaListFilterCapabilities get() = kotatsuParser.filterCapabilities
+
+    /** Load the source's own favicon rather than relying on a third-party favicon proxy. */
+    @OptIn(InternalParsersApi::class)
+    suspend fun getFaviconUrl(): String? = withContext(Dispatchers.IO) {
+        retryVerification {
+            kotatsuParser.getFavicons().find(96)?.url
+                ?: kotatsuParser.getFavicons().find(48)?.url
+        }
+    }
+
+    /** Fetch full source metadata for the native Info tab. */
+    suspend fun getMetadata(
+        link: String,
+        extra: Map<String, String>?,
+        manga: SManga?,
+    ): KotatsuMangaMetadata = withContext(Dispatchers.IO) {
+        retryVerification {
+            val sourceManga = manga ?: SManga.create().apply {
+                title = link.substringAfterLast('/').ifBlank { name }
+                url = link
+            }
+            val details = kotatsuParser.getDetails(toKotatsuManga(link, extra, sourceManga))
+            updateSManga(sourceManga, details)
+            KotatsuMangaMetadata(
+                rating = details.rating.takeIf { details.hasRating },
+                genres = details.tags.map { it.title }.distinct(),
+                authors = details.authors.toList(),
+                alternativeTitles = details.altTitles.toList(),
+                description = details.description,
+                status = details.state.toDisplayStatus(),
+                chapterCount = details.chapters?.size,
+            )
+        }
+    }
 
     /** Fetch the filters that this source actually supports. */
     suspend fun getFilterOptions(): MangaListFilterOptions = withContext(Dispatchers.IO) {
@@ -286,6 +332,16 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
 
     private fun Headers.toKujakuHeaders(): Map<String, String> =
         names().associateWith { header -> values(header).joinToString(", ") }
+
+    private fun KotatsuState?.toDisplayStatus(): String? = when (this) {
+        KotatsuState.ONGOING -> "Ongoing"
+        KotatsuState.FINISHED -> "Completed"
+        KotatsuState.ABANDONED -> "Cancelled"
+        KotatsuState.PAUSED -> "On hiatus"
+        KotatsuState.UPCOMING -> "Upcoming"
+        KotatsuState.RESTRICTED -> "Restricted"
+        null -> null
+    }
 
     private fun Int.toKotatsuState(): KotatsuState? = when (this) {
         SManga.ONGOING -> KotatsuState.ONGOING
