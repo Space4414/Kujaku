@@ -55,23 +55,26 @@ Feature availability may depend on external services, sources, and your device.
 ## Screenshots
 
 <p align="center">
-  <img src="Screenshots/Screenshot 1.jpg" width="30%" alt="Kujaku screenshot 1"/>
-  <img src="Screenshots/Screenshot 2.png" width="30%" alt="Kujaku screenshot 2"/>
-  <img src="Screenshots/Screenshot 3.png" width="30%" alt="Kujaku screenshot 3"/>
+  <img src="screenshots/screenshot%201.jpg" width="23%" alt="Kujaku screenshot 1"/>
+  <img src="screenshots/screenshot%202.png" width="23%" alt="Kujaku screenshot 2"/>
+  <img src="screenshots/screenshot%203.jpg" width="23%" alt="Kujaku screenshot 3"/>
+  <img src="screenshots/screenshot%204.jpg" width="23%" alt="Kujaku screenshot 4"/>
 </p>
-
 <p align="center">
-  <img src="Screenshots/Screenshot 4.jpg" width="30%" alt="Kujaku screenshot 4"/>
-  <img src="Screenshots/Screenshot 5.png" width="30%" alt="Kujaku screenshot 5"/>
-  <img src="Screenshots/Screenshot 6.png" width="30%" alt="Kujaku screenshot 6"/>
+  <img src="screenshots/screenshot%205.png" width="23%" alt="Kujaku screenshot 5"/>
+  <img src="screenshots/screenshot%206.png" width="23%" alt="Kujaku screenshot 6"/>
+  <img src="screenshots/screenshot%207.png" width="23%" alt="Kujaku screenshot 7"/>
+  <img src="screenshots/screenshot%208.png" width="23%" alt="Kujaku screenshot 8"/>
 </p>
-
 <p align="center">
-  <img src="Screenshots/Screenshot 7.png" width="30%" alt="Kujaku screenshot 7"/>
-  <img src="Screenshots/Screenshot 8.png" width="30%" alt="Kujaku screenshot 8"/>
-  <p align="center">
-  <img src="Screenshots/Screenshot 9.png" width="60%" alt="Kujaku Discord Rich Presence"/>
+  <img src="screenshots/screenshot%209.jpg" width="23%" alt="Kujaku screenshot 9"/>
+  <img src="screenshots/screenshot%2010.jpg" width="23%" alt="Kujaku screenshot 10"/>
+  <img src="screenshots/screenshot%2011.jpg" width="23%" alt="Kujaku screenshot 11"/>
+  <img src="screenshots/screenshot%2012.jpg" width="23%" alt="Kujaku screenshot 12"/>
 </p>
+<p align="center">
+  <img src="screenshots/screenshot%2013.png" width="23%" alt="Kujaku screenshot 13"/>
+  <img src="screenshots/screenshot%2014.png" width="23%" alt="Kujaku screenshot 14"/>
 </p>
 
 ## Known issues & roadmap
