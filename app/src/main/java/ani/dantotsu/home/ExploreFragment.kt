@@ -47,7 +47,7 @@ class ExploreFragment : Fragment() {
         root.addView(TextView(context).apply {
             text = getString(R.string.explore_subtitle)
             textSize = 14f
-            setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface))
             setPadding(0, dp(4), 0, dp(22))
         })
         val section = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -64,7 +64,10 @@ class ExploreFragment : Fragment() {
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary))
             setPadding(dp(12), dp(8), dp(4), dp(8))
-            setOnClickListener { KotatsuSourcePicker.show(requireActivity()) { refreshSources() } }
+            setOnClickListener { KotatsuSourcePicker.show(requireActivity()) {
+                ani.dantotsu.parsers.MangaSources.refreshKotatsuSources()
+                refreshSources()
+            } }
         })
         root.addView(section)
         sourceGrid = RecyclerView(context).apply {
@@ -116,7 +119,7 @@ class ExploreFragment : Fragment() {
             val icon = ImageView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                background = roundedBackground(resolveColor(com.google.android.material.R.attr.colorSurfaceVariant), dp(14))
+                background = roundedBackground(resolveColor(com.google.android.material.R.attr.colorSurface), dp(14))
                 clipToOutline = true
                 setImageResource(R.drawable.ic_round_import_contacts_24)
                 imageTintList = android.content.res.ColorStateList.valueOf(resolveColor(com.google.android.material.R.attr.colorPrimary))
