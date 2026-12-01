@@ -571,8 +571,10 @@ class ExploreSourceActivity : AppCompatActivity() {
             val knownChapterCount = item.total ?: chapterCounts[item.link]
             binding.itemCompactTotal.text = " | ${knownChapterCount ?: "~"}"
             binding.itemCompactProgressContainer.isVisible = true
-            holder.metadataJob?.cancel()
-            holder.boundLink = item.link
+            if (holder.boundLink != item.link) {
+                holder.metadataJob?.cancel()
+                holder.boundLink = item.link
+            }
             if (knownChapterCount == null && chapterCountRequests.add(item.link)) {
                 holder.metadataJob = lifecycleScope.launch {
                     val count = try {
