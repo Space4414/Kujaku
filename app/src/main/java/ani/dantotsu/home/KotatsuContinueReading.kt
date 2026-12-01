@@ -142,9 +142,22 @@ class KotatsuContinueAdapter(
         holder.binding.itemCompactImage.loadImage(entry.cover)
         holder.binding.itemCompactTitle.text = entry.title
         holder.binding.itemCompactScoreBG.visibility = View.GONE
-        holder.binding.itemCompactOngoing.visibility = View.GONE
+        holder.binding.itemCompactOngoing.visibility =
+            if (entry.status.equals("ONGOING", ignoreCase = true) ||
+                entry.status.equals("RELEASING", ignoreCase = true)
+            ) View.VISIBLE else View.GONE
         holder.binding.itemCompactType.visibility = View.GONE
-        holder.binding.itemCompactProgressContainer.visibility = View.GONE
+
+        // Kotatsu entries do not have AniList list progress, but we know the
+        // last chapter opened and the source's chapter total.
+        val currentChapter = entry.chapterNumber
+            ?.substringAfterLast(" ")
+            ?.toFloatOrNull()
+            ?.let { if (it % 1f == 0f) it.toInt().toString() else it.toString() }
+        holder.binding.itemCompactUserProgress.text = currentChapter ?: "—"
+        holder.binding.itemCompactTotal.text = " | ${entry.chapterCount?.toString() ?: "?"}"
+        holder.binding.itemCompactProgressContainer.visibility =
+            if (entry.chapterNumber.isNullOrBlank()) View.GONE else View.VISIBLE
         if (entry.sourceIcon.isNullOrBlank()) {
             Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
             holder.sourceBadge.setImageResource(R.drawable.ic_round_book_24)
