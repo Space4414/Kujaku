@@ -34,6 +34,7 @@ import ani.dantotsu.parsers.ShowResponse
 import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.settings.saving.PrefManager
 import kotlinx.coroutines.launch
+import org.koitharu.kotatsu.parsers.InternalParsersApi
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
 import org.koitharu.kotatsu.parsers.model.MangaState
@@ -41,6 +42,7 @@ import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.SortOrder
 
 /** Browse, search and filter one enabled Kotatsu source. */
+@OptIn(InternalParsersApi::class)
 class ExploreSourceActivity : AppCompatActivity() {
     private lateinit var parser: KotatsuMangaParser
     private lateinit var resultsAdapter: ResultsAdapter
