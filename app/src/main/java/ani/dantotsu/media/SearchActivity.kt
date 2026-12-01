@@ -39,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -489,6 +490,8 @@ class SearchActivity : AppCompatActivity() {
         if (sources.isEmpty()) return
 
         kotatsuSearchJob = lifecycleScope.launch {
+            delay(500)
+            if (aniMangaResult.search?.trim() != query) return@launch
             val semaphore = Semaphore(4)
             val matches = sources.map { source ->
                 async(Dispatchers.IO) {
