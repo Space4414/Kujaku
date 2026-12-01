@@ -40,6 +40,7 @@ import ani.dantotsu.databinding.DialogUserAgentBinding
 import ani.dantotsu.databinding.SplashScreenBinding
 import ani.dantotsu.home.AnimeFragment
 import ani.dantotsu.home.HomeFragment
+import ani.dantotsu.home.ExploreFragment
 import ani.dantotsu.home.LoginFragment
 import ani.dantotsu.home.MangaFragment
 import ani.dantotsu.home.NoInternet
@@ -229,7 +230,8 @@ class MainActivity : AppCompatActivity() {
                 when (fragment) {
                     AnimeFragment::class.java.name -> 0
                     HomeFragment::class.java.name -> 1
-                    MangaFragment::class.java.name -> 2
+                    MangaFragment::class.java.name -> if (BuildConfig.ANIME_ENABLED) 2 else 1
+                    ExploreFragment::class.java.name -> if (BuildConfig.ANIME_ENABLED) 3 else 2
                     else -> 1
                 }
             } else {
@@ -244,7 +246,9 @@ class MainActivity : AppCompatActivity() {
             mainViewPager.adapter =
                 ViewPagerAdapter(supportFragmentManager, lifecycle)
             mainViewPager.setPageTransformer(ZoomOutPageTransformer())
-            if (!BuildConfig.ANIME_ENABLED) selectedOption = if (selectedOption == 2) 1 else 0
+            if (!BuildConfig.ANIME_ENABLED && fragment != ExploreFragment::class.java.name) {
+                selectedOption = if (selectedOption == 2) 1 else 0
+            }
             navbar.selectTabAt(selectedOption)
             navbar.setOnTabSelectListener(object :
                 AnimatedBottomBar.OnTabSelectListener {
@@ -534,13 +538,14 @@ class MainActivity : AppCompatActivity() {
     private class ViewPagerAdapter(fragmentManager: FragmentManager, lifecycle: Lifecycle) :
         FragmentStateAdapter(fragmentManager, lifecycle) {
 
-        override fun getItemCount(): Int = if (BuildConfig.ANIME_ENABLED) 3 else 2
+        override fun getItemCount(): Int = if (BuildConfig.ANIME_ENABLED) 4 else 3
 
         override fun createFragment(position: Int): Fragment {
             when (if (BuildConfig.ANIME_ENABLED) position else position + 1) {
                 0 -> return AnimeFragment()
                 1 -> return if (Anilist.token != null) HomeFragment() else LoginFragment()
                 2 -> return MangaFragment()
+                3 -> return ExploreFragment()
             }
             return LoginFragment()
         }
