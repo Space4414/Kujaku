@@ -992,21 +992,21 @@ class MangaReaderActivity : AppCompatActivity() {
         if (currentChapterPage != page) {
             currentChapterPage = page
             PrefManager.setCustomVal("${media.id}_${chapter.number}", page)
-            KotatsuContinueReading.updateProgress(
-                this,
-                media.id,
-                chapter.link,
-                chapter.number,
-                chapter.title,
-                page,
-                maxChapterPage,
-            )
             binding.mangaReaderPageNumber.text =
                 if (defaultSettings.hidePageNumbers) "" else "${currentChapterPage}/$maxChapterPage"
             if (!sliding) binding.mangaReaderSlider.apply {
                 value = clamp(currentChapterPage.toFloat(), 1f, valueTo)
             }
         }
+        KotatsuContinueReading.updateProgress(
+            this,
+            media.id,
+            chapter.link,
+            chapter.number,
+            chapter.title,
+            currentChapterPage,
+            maxChapterPage,
+        )
         if (maxChapterPage - currentChapterPage <= 1 && !loading)
             scope.launch(Dispatchers.IO) {
                 loading = true
