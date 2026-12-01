@@ -21,6 +21,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import ani.dantotsu.BuildConfig
 import ani.dantotsu.R
 import ani.dantotsu.Refresh
 import ani.dantotsu.blurImage
@@ -81,6 +82,50 @@ class HomeFragment : Fragment() {
         val entries = KotatsuContinueReading.get(requireContext()).filter { !it.chapterLink.isNullOrBlank() }
         kotatsuContinueAdapter?.submit(entries)
         currentBinding.homeKotatsuContinueContainer.isVisible = entries.isNotEmpty()
+    }
+
+    /**
+     * A lightweight Home for readers who are not connected to AniList.
+     * It reuses Kujaku's existing home layout and Kotatsu continue-reading
+     * adapter, while hiding sections that require an AniList account.
+     */
+    private fun setupLocalHome() {
+        val currentBinding = _binding ?: return
+        currentBinding.homeLocalWelcomeContainer.isVisible = true
+        currentBinding.homeUserBg.visibility = View.GONE
+        currentBinding.homeUserBgNoKen.visibility = View.GONE
+        currentBinding.homeUserDataContainer.visibility = View.GONE
+        currentBinding.homeUserDataProgressBar.visibility = View.GONE
+        currentBinding.homeListContainer.visibility = View.GONE
+        currentBinding.homeContinueWatchingContainer.visibility = View.GONE
+        currentBinding.homeFavAnimeContainer.visibility = View.GONE
+        currentBinding.homePlannedAnimeContainer.visibility = View.GONE
+        currentBinding.homeContinueReadingContainer.visibility = View.GONE
+        currentBinding.homeFavMangaContainer.visibility = View.GONE
+        currentBinding.homePlannedMangaContainer.visibility = View.GONE
+        currentBinding.homeRecommendedContainer.visibility = View.GONE
+        currentBinding.homeUserStatusContainer.visibility = View.GONE
+        currentBinding.homeHiddenItemsContainer.visibility = View.GONE
+        currentBinding.homeDantotsuContainer.visibility = View.GONE
+        currentBinding.homeNotificationCount.visibility = View.GONE
+        currentBinding.homeUserAvatarContainer.setOnLongClickListener(null)
+
+        currentBinding.homeKotatsuContinueTitle.text = getString(R.string.continue_reading)
+        currentBinding.homeLocalConnectAnilistButton.setOnClickListener {
+            Anilist.loginIntent(requireActivity())
+        }
+        currentBinding.homeLocalExploreButton.setOnClickListener {
+            bottomBar.selectTabAt(if (BuildConfig.ANIME_ENABLED) 3 else 2)
+        }
+        currentBinding.homeRefresh.setOnRefreshListener {
+            refreshKotatsuContinue()
+            currentBinding.homeRefresh.isRefreshing = false
+        }
+
+        refreshKotatsuContinue()
+        val hasReadingHistory = KotatsuContinueReading.get(requireContext())
+            .any { !it.chapterLink.isNullOrBlank() }
+        currentBinding.homeLocalEmptyContainer.isVisible = !hasReadingHistory
     }
 
     private fun openKotatsuEntry(entry: KotatsuContinueEntry) {
@@ -222,6 +267,11 @@ class HomeFragment : Fragment() {
         binding.homeUserBg.updateLayoutParams { height += statusBarHeight }
         binding.homeUserBgNoKen.updateLayoutParams { height += statusBarHeight }
         binding.homeTopContainer.updatePadding(top = statusBarHeight)
+
+        if (Anilist.token.isNullOrBlank()) {
+            setupLocalHome()
+            return
+        }
 
         var reached = false
         val duration = ((PrefManager.getVal(PrefName.AnimationSpeed) as Float) * 200).toLong()
@@ -587,12 +637,21 @@ class HomeFragment : Fragment() {
     }
 
     override fun onResume() {
-        if (!model.loaded) Refresh.activity[1]!!.postValue(true)
+        if (!Anilist.token.isNullOrBlank() && !model.loaded) Refresh.activity[1]!!.postValue(true)
         if (_binding != null) {
-            binding.homeNotificationCount.isVisible = Anilist.unreadNotificationCount > 0
-                    && PrefManager.getVal<Boolean>(PrefName.ShowNotificationRedDot) == true
-            binding.homeNotificationCount.text = Anilist.unreadNotificationCount.toString()
+            if (!Anilist.token.isNullOrBlank()) {
+                binding.homeNotificationCount.isVisible = Anilist.unreadNotificationCount > 0
+                        && PrefManager.getVal<Boolean>(PrefName.ShowNotificationRedDot) == true
+                binding.homeNotificationCount.text = Anilist.unreadNotificationCount.toString()
+            } else {
+                binding.homeNotificationCount.isVisible = false
+            }
             refreshKotatsuContinue()
+            if (Anilist.token.isNullOrBlank()) {
+                val hasReadingHistory = KotatsuContinueReading.get(requireContext())
+                    .any { !it.chapterLink.isNullOrBlank() }
+                binding.homeLocalEmptyContainer.isVisible = !hasReadingHistory
+            }
         }
         super.onResume()
     }

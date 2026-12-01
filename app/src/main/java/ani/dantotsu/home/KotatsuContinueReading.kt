@@ -97,6 +97,29 @@ object KotatsuContinueReading {
     }
 }
 
+/**
+ * Keeps the independent manga-reading experience available after the user
+ * chooses to continue without AniList, including after a later logout.
+ */
+object LocalReadingMode {
+    private const val PREFS = "kujaku_local_reading"
+    private const val KEY_ENABLED = "enabled"
+
+    fun isEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_ENABLED, false)
+
+    fun shouldShowHome(context: Context): Boolean =
+        isEnabled(context) || KotatsuContinueReading.get(context).isNotEmpty()
+
+    fun enable(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_ENABLED, true)
+            .apply()
+    }
+}
+
 class KotatsuContinueAdapter(
     private val onClick: (KotatsuContinueEntry) -> Unit,
 ) : RecyclerView.Adapter<KotatsuContinueAdapter.Holder>() {

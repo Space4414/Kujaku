@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.Fragment
+import ani.dantotsu.MainActivity
 import ani.dantotsu.R
 import ani.dantotsu.connections.anilist.Anilist
 import ani.dantotsu.databinding.DialogUserAgentBinding
@@ -34,6 +35,9 @@ class LoginFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.loginButton.setOnClickListener { Anilist.loginIntent(requireActivity()) }
+        binding.continueWithoutAnilistButton.setOnClickListener {
+            (requireActivity() as? MainActivity)?.enableLocalReadingMode()
+        }
         binding.loginDiscord.setOnClickListener { showComingSoon() }
         
         binding.loginTelegram.setOnClickListener { showComingSoon() }

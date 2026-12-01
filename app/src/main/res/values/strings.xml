@@ -1124,4 +1124,10 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="whats_new_close">Got it</string>
     <string name="explore_source_badge_description">Source favicon</string>
     <string name="continue_reading_sources">Continue reading from Explore</string>
+    <string name="continue_without_anilist">Continue without AniList</string>
+    <string name="local_home_title">Welcome to Kujaku</string>
+    <string name="local_home_subtitle">Discover manga from your favorite sources and pick up where you left off.</string>
+    <string name="connect_anilist">Connect AniList</string>
+    <string name="local_history_empty_title">Your reading journey starts here</string>
+    <string name="local_history_empty_description">Explore manga sources and your recently read titles will appear here.</string>
 </resources>
