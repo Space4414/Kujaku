@@ -259,22 +259,33 @@ class ExploreSourceActivity : AppCompatActivity() {
     }
 
     private fun showFilterDialog() {
-        val actions = arrayOf("Include genres", "Exclude genres", "Publication status", "Clear filters")
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        if (filterOptions.availableTags.isNotEmpty()) {
+            actions += "Include genres" to { showTagDialog(exclude = false) }
+            if (parser.filterCapabilities.isTagsExclusionSupported) {
+                actions += "Exclude genres" to { showTagDialog(exclude = true) }
+            }
+        }
+        if (filterOptions.availableStates.isNotEmpty()) {
+            actions += "Publication status" to { showStateDialog() }
+        }
+        if (includedTags.isNotEmpty() || excludedTags.isNotEmpty() || selectedStates.isNotEmpty()) {
+            actions += "Clear filters" to {
+                includedTags.clear()
+                excludedTags.clear()
+                selectedStates.clear()
+                refreshFilterLabel()
+                loadPage(reset = true)
+            }
+        }
+        if (actions.isEmpty()) {
+            showNoFiltersMessage()
+            return
+        }
         AlertDialog.Builder(this)
             .setTitle("Filter manga")
-            .setItems(actions) { _, which ->
-                when (which) {
-                    0 -> showTagDialog(exclude = false)
-                    1 -> showTagDialog(exclude = true)
-                    2 -> showStateDialog()
-                    3 -> {
-                        includedTags.clear()
-                        excludedTags.clear()
-                        selectedStates.clear()
-                        refreshFilterLabel()
-                        loadPage(reset = true)
-                    }
-                }
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions[which].second.invoke()
             }
             .show()
     }
