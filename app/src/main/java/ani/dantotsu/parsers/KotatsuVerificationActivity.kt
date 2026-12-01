@@ -36,7 +36,16 @@ class KotatsuVerificationActivity : Activity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.javaScriptCanOpenWindowsAutomatically = true
-        web.webViewClient = WebViewClient()
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, finishedUrl: String) {
+                val finishedTarget = runCatching { finishedUrl.toHttpUrl() }.getOrNull() ?: return
+                val cookies = cookieManager.getCookie(finishedUrl).orEmpty().split(";")
+                    .mapNotNull { Cookie.parse(finishedTarget, it.trim()) }
+                if (cookies.isNotEmpty()) {
+                    Injekt.get<NetworkHelper>().cookieJar.saveFromResponse(finishedTarget, cookies)
+                }
+            }
+        }
         web.webChromeClient = WebChromeClient()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             CookieManager.setAcceptThirdPartyCookies(web, true)
@@ -50,10 +59,12 @@ class KotatsuVerificationActivity : Activity() {
             text = "Continue"
             setOnClickListener {
                 cookieManager.flush()
-                val cookies = cookieManager.getCookie(url).orEmpty().split(";")
-                    .mapNotNull { Cookie.parse(target, it.trim()) }
+                val cookieUrl = web.url ?: url
+                val cookieTarget = runCatching { cookieUrl.toHttpUrl() }.getOrDefault(target)
+                val cookies = cookieManager.getCookie(cookieUrl).orEmpty().split(";")
+                    .mapNotNull { Cookie.parse(cookieTarget, it.trim()) }
                 if (cookies.isNotEmpty()) {
-                    Injekt.get<NetworkHelper>().cookieJar.saveFromResponse(target, cookies)
+                    Injekt.get<NetworkHelper>().cookieJar.saveFromResponse(cookieTarget, cookies)
                 }
                 completed = true
                 finish()
