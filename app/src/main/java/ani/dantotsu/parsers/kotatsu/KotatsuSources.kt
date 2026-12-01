@@ -19,6 +19,8 @@ object KotatsuSources {
         all.associateBy { it.name }
     }
 
+    fun source(name: String): MangaParserSource? = byName[name]
+
     fun enabledNames(): List<String> =
         PrefManager.getNullableVal<List<String>>(PrefName.KotatsuEnabledSources, null) ?: emptyList()
 
