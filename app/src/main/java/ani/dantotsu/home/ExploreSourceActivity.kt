@@ -253,7 +253,7 @@ class ExploreSourceActivity : AppCompatActivity() {
     private fun showBrowseScreen() {
         discoveryRoot.isVisible = false
         browseRoot.isVisible = true
-        if (results.isEmpty()) loadPage(reset = true)
+        loadPage(reset = true)
     }
 
     private suspend fun loadSourceHome() {
