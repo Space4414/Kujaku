@@ -10,7 +10,6 @@ import ani.dantotsu.R
 import ani.dantotsu.databinding.ItemMediaCompactBinding
 import ani.dantotsu.loadImage
 import com.bumptech.glide.Glide
-import com.google.android.material.card.MaterialCardView
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import androidx.core.content.ContextCompat
@@ -145,6 +144,11 @@ class KotatsuContinueAdapter(
         if (entry.sourceIcon.isNullOrBlank()) {
             Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
             holder.sourceBadge.setImageResource(R.drawable.ic_round_book_24)
+            val tint = TypedValue()
+            holder.sourceBadge.context.theme.resolveAttribute(com.google.android.material.R.attr.colorPrimary, tint, true)
+            holder.sourceBadge.imageTintList = android.content.res.ColorStateList.valueOf(
+                if (tint.resourceId != 0) ContextCompat.getColor(holder.sourceBadge.context, tint.resourceId) else tint.data
+            )
         } else {
             Glide.with(holder.sourceBadge).load(entry.sourceIcon).centerInside().into(holder.sourceBadge)
         }
