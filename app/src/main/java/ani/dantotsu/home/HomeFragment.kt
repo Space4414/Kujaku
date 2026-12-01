@@ -83,7 +83,7 @@ class HomeFragment : Fragment() {
 
     private fun refreshKotatsuContinue() {
         val currentBinding = _binding ?: return
-        val entries = KotatsuContinueReading.get(requireContext())
+        val entries = KotatsuContinueReading.get(requireContext()).filter { !it.chapterLink.isNullOrBlank() }
         kotatsuContinueAdapter?.submit(entries)
         currentBinding.homeKotatsuContinueContainer.isVisible = entries.isNotEmpty()
     }
