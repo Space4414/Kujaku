@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.viewpager2.adapter.FragmentStateAdapter
+import ani.dantotsu.BuildConfig
 import ani.dantotsu.R
 import ani.dantotsu.ZoomOutPageTransformer
 import ani.dantotsu.databinding.ActivityNoInternetBinding
@@ -68,7 +69,14 @@ class NoInternet : AppCompatActivity() {
 
         binding.root.doOnAttach {
             initActivity(this)
-            selectedOption = PrefManager.getVal(PrefName.DefaultStartUpTab)
+            val defaultStartUpTab = PrefManager.getVal<Int>(PrefName.DefaultStartUpTab)
+            selectedOption = if (BuildConfig.ANIME_ENABLED) {
+                defaultStartUpTab
+            } else {
+                // The beta navbar contains Home and Manga only. Keep the Manga tab
+                // mapped to the offline manga screen instead of the legacy queue page.
+                if (defaultStartUpTab == 2) 1 else 0
+            }
 
             binding.includedNavbar.navbarContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = navBarHeight
@@ -103,9 +111,15 @@ class NoInternet : AppCompatActivity() {
     private class ViewPagerAdapter(fragmentManager: FragmentManager, lifecycle: Lifecycle) :
         FragmentStateAdapter(fragmentManager, lifecycle) {
 
-        override fun getItemCount(): Int = 3
+        override fun getItemCount(): Int = if (BuildConfig.ANIME_ENABLED) 3 else 2
 
         override fun createFragment(position: Int): Fragment {
+            if (!BuildConfig.ANIME_ENABLED) {
+                return when (position) {
+                    0 -> OfflineFragment()
+                    else -> OfflineMangaFragment()
+                }
+            }
             return when (position) {
                 0 -> OfflineAnimeFragment()
                 2 -> OfflineMangaFragment()
