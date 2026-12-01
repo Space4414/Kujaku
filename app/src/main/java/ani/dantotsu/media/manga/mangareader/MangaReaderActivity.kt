@@ -166,6 +166,13 @@ class MangaReaderActivity : AppCompatActivity() {
             hideSystemBarsExtendView()
     }
 
+    override fun onPause() {
+        if (::media.isInitialized && ::chapter.isInitialized && maxChapterPage > 0L) {
+            KotatsuContinueReading.updateProgress(this, media.id, chapter.link, chapter.number, chapter.title, currentChapterPage.coerceAtLeast(1L), maxChapterPage)
+        }
+        super.onPause()
+    }
+
     override fun onDestroy() {
         mangaCache.clear()
         if (DiscordServiceRunningSingleton.running) {

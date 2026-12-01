@@ -126,6 +126,14 @@ class SettingsMangaActivity : AppCompatActivity() {
                     ),
                     Settings(
                         type = 2,
+                        name = getString(R.string.kotatsu_discovery_layout),
+                        desc = getString(R.string.kotatsu_discovery_layout_desc),
+                        icon = R.drawable.ic_round_explore_24,
+                        isChecked = PrefManager.getVal(PrefName.KotatsuDiscoveryLayout),
+                        switch = { isChecked, _ -> PrefManager.setVal(PrefName.KotatsuDiscoveryLayout, isChecked) }
+                    ),
+                    Settings(
+                        type = 2,
                         name = getString(R.string.include_list),
                         desc = getString(R.string.include_list_desc),
                         icon = R.drawable.view_list_24,

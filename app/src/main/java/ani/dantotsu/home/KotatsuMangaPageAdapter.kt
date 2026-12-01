@@ -1,5 +1,6 @@
 package ani.dantotsu.home
 
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
@@ -86,11 +87,12 @@ class KotatsuMangaPageAdapter(
             trending.trendingProgressBar.isVisible = false
             trending.trendingViewPager.adapter = MediaAdaptor(
                 if (PrefManager.getVal(PrefName.SmallView)) 3 else 2,
-                banners, activity, viewPager = trending.trendingViewPager
+                banners, activity, viewPager = trending.trendingViewPager,
+                sourceIconUrl = faviconUrl, animateItems = Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
             )
-            trending.trendingViewPager.offscreenPageLimit = 3
+            trending.trendingViewPager.offscreenPageLimit = if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1) 1 else 3
             trending.trendingViewPager.getChildAt(0).overScrollMode = RecyclerView.OVER_SCROLL_NEVER
-            trending.trendingViewPager.setPageTransformer(MediaPageTransformer())
+            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1) trending.trendingViewPager.setPageTransformer(MediaPageTransformer()) else trending.trendingViewPager.setPageTransformer(null)
             pageCallback?.let { trending.trendingViewPager.unregisterOnPageChangeCallback(it) }
             pageCallback = object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
@@ -126,7 +128,7 @@ class KotatsuMangaPageAdapter(
         if (!visible) return
         (title as? android.widget.TextView)?.text = key
         recycler.layoutManager = LinearLayoutManager(activity, LinearLayoutManager.HORIZONTAL, false)
-        recycler.adapter = MediaAdaptor(0, items.toMutableList(), activity)
+        recycler.adapter = MediaAdaptor(0, items.toMutableList(), activity, sourceIconUrl = faviconUrl, animateItems = Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1)
         more.setOnClickListener { onSort(sortFor(key)) }
     }
 
@@ -153,7 +155,6 @@ class KotatsuMangaPageAdapter(
     }
 
     private fun toMedia(items: List<ShowResponse>): List<Media> {
-        MangaSources.refreshKotatsuSources()
         val sources = if (parser.isNSFW) HMangaSources else MangaSources
         val sourceIndex = sources.names.indexOf(parser.displayName)
         if (sourceIndex < 0) return emptyList()
@@ -168,6 +169,7 @@ class KotatsuMangaPageAdapter(
                 name = result.name, nameRomaji = result.name, userPreferredName = result.name,
                 cover = result.sManga?.thumbnail_url, isAdult = parser.isNSFW,
                 status = if (result.sManga?.status == SManga.ONGOING) activity.getString(R.string.status_releasing) else null,
+                meanScore = result.extra?.get("kotatsu.rating")?.toFloatOrNull()?.takeIf { it > 0f && it <= 1f }?.let { (it * 100).toInt() },
                 format = "MANGA", source = parser.name, tags = ArrayList(genres),
                 description = result.sManga?.description,
                 staff = authors.map { Author(id = 0, name = it, image = null, role = "Author") }.toCollection(ArrayList()),

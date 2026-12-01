@@ -2,6 +2,7 @@ package ani.dantotsu.home
 
 import android.content.Intent
 import android.graphics.Typeface
+import android.os.Build
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
@@ -18,6 +19,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.bumptech.glide.Glide
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -86,8 +89,7 @@ class ExploreSourceActivity : AppCompatActivity() {
         parser = KotatsuMangaParser(source)
         activeQuery = intent.getStringExtra(EXTRA_QUERY).orEmpty()
         pendingOpenLink = intent.getStringExtra(EXTRA_OPEN_LINK)
-        selectedSort = parser.availableSortOrders.firstOrNull { it == SortOrder.UPDATED }
-            ?: parser.availableSortOrders.first()
+        selectedSort = SortOrder.UPDATED
 
         browseRoot = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -224,6 +226,10 @@ class ExploreSourceActivity : AppCompatActivity() {
         discoveryRoot.addView(discoveryList, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
+        val searchField = discoveryRoot.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.searchBar)
+        val themeBackground = color(android.R.attr.windowBackground)
+        searchField?.boxBackgroundColor = (themeBackground and 0x00FFFFFF) or 0x28000000
+
         val screens = FrameLayout(this)
         screens.addView(discoveryRoot, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
@@ -231,13 +237,18 @@ class ExploreSourceActivity : AppCompatActivity() {
         screens.addView(browseRoot, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        browseRoot.isVisible = false
+        val useDiscoveryLayout = PrefManager.getVal(PrefName.KotatsuDiscoveryLayout)
+        discoveryRoot.isVisible = useDiscoveryLayout
+        browseRoot.isVisible = !useDiscoveryLayout
         setContentView(screens)
         loadFilterOptions()
         lifecycleScope.launch {
+            val availableSorts = withContext(Dispatchers.IO) { parser.availableSortOrders }
+            selectedSort = availableSorts.firstOrNull { it == SortOrder.UPDATED } ?: availableSorts.firstOrNull() ?: SortOrder.UPDATED
             sourceFaviconUrl = runCatching { parser.getFaviconUrl() }.getOrNull()
             sourcePageAdapter.setFavicon(sourceFaviconUrl)
             loadSourceHome()
+            if (!useDiscoveryLayout) { refreshSortLabel(); loadPage(reset = true) }
             if (activeQuery.isNotBlank() || pendingOpenLink != null) {
                 showBrowseScreen()
                 loadPage(reset = true)
@@ -257,7 +268,8 @@ class ExploreSourceActivity : AppCompatActivity() {
     }
 
     private suspend fun loadSourceHome() {
-        val available = parser.availableSortOrders
+        MangaSources.refreshKotatsuSources()
+        val available = withContext(Dispatchers.IO) { parser.availableSortOrders }
         val popularSort = available.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }
         val latestSort = SortOrder.UPDATED.takeIf { it in available }
         val addedSort = available.firstOrNull { it == SortOrder.ADDED || it == SortOrder.NEWEST }
@@ -628,9 +640,9 @@ class ExploreSourceActivity : AppCompatActivity() {
             val binding = holder.binding
             binding.itemCompactImage.loadImage(item.sManga?.thumbnail_url)
             binding.itemCompactTitle.text = item.name
-            // Kotatsu sources do not provide AniList scores or user progress.
-            // Keep the same poster/title geometry without inventing those values.
-            binding.itemCompactScoreBG.isVisible = false
+            val rating = item.extra?.get("kotatsu.rating")?.toFloatOrNull()?.takeIf { it > 0f && it <= 1f }
+            binding.itemCompactScoreBG.isVisible = rating != null
+            if (rating != null) binding.itemCompactScore.text = String.format(java.util.Locale.getDefault(), "%.1f", rating * 10f)
             binding.itemCompactOngoing.isVisible = item.sManga?.status == SManga.ONGOING
             binding.itemCompactType.isVisible = false
             binding.itemCompactUserProgress.text = "~"
