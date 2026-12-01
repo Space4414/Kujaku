@@ -52,13 +52,16 @@
 
         <Button
             android:id="@+id/continueWithoutAnilistButton"
-            android:layout_width="220dp"
+            android:layout_width="300dp"
             android:layout_height="56dp"
             android:layout_marginTop="8dp"
             android:backgroundTint="?attr/colorSurface"
             android:fontFamily="@font/poppins_bold"
+            android:maxLines="1"
+            android:singleLine="true"
             android:text="@string/continue_without_anilist"
             android:textColor="?attr/colorPrimary"
+            android:textSize="13sp"
             app:cornerRadius="16dp" />
 
         <LinearLayout

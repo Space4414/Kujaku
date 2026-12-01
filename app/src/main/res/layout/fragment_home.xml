@@ -19,47 +19,6 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <LinearLayout
-                android:id="@+id/homeLocalWelcomeContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="24dp"
-                android:paddingTop="24dp"
-                android:paddingEnd="24dp"
-                android:paddingBottom="12dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/homeLocalWelcomeTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/poppins_bold"
-                    android:text="@string/local_home_title"
-                    android:textSize="24sp" />
-
-                <TextView
-                    android:id="@+id/homeLocalWelcomeSubtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:alpha="0.68"
-                    android:fontFamily="@font/poppins"
-                    android:text="@string/local_home_subtitle"
-                    android:textSize="13sp" />
-
-                <Button
-                    android:id="@+id/homeLocalConnectAnilistButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="12dp"
-                    android:backgroundTint="?attr/colorPrimaryContainer"
-                    android:fontFamily="@font/poppins_bold"
-                    android:text="@string/connect_anilist"
-                    android:textColor="?attr/colorOnPrimaryContainer"
-                    android:textSize="12sp"
-                    app:cornerRadius="14dp" />
-            </LinearLayout>
-
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
@@ -380,6 +339,47 @@
                 </LinearLayout>
 
             </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/homeLocalWelcomeContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="24dp"
+                android:paddingTop="24dp"
+                android:paddingEnd="24dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/homeLocalWelcomeTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/poppins_bold"
+                    android:text="@string/local_home_title"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/homeLocalWelcomeSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.68"
+                    android:fontFamily="@font/poppins"
+                    android:text="@string/local_home_subtitle"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/homeLocalConnectAnilistButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="?attr/colorPrimaryContainer"
+                    android:fontFamily="@font/poppins_bold"
+                    android:text="@string/connect_anilist"
+                    android:textColor="?attr/colorOnPrimaryContainer"
+                    android:textSize="12sp"
+                    app:cornerRadius="14dp" />
+            </LinearLayout>
 
             <FrameLayout
                 android:id="@+id/homeUserStatusContainer"
