@@ -3,7 +3,6 @@ package ani.dantotsu.home
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -11,6 +10,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.cardview.widget.CardView
@@ -24,6 +24,9 @@ import ani.dantotsu.parsers.KotatsuMangaParser
 import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.parsers.kotatsu.KotatsuSourcePicker
 import com.bumptech.glide.Glide
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.parsers.model.MangaParserSource
 
 /** Source-first manga discovery, powered by the user's enabled Kotatsu parsers. */
@@ -120,14 +123,30 @@ class ExploreFragment : Fragment() {
                 layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(126)).apply { setMargins(dp(4), dp(8), dp(4), dp(8)) }
             }
             val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(8), dp(12), dp(8), dp(10)) }
-            val icon = ImageView(context).apply {
+            val iconFrame = FrameLayout(context).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
-                scaleType = ImageView.ScaleType.CENTER_CROP
                 background = roundedBackground(resolveColor(com.google.android.material.R.attr.colorSurface), dp(14))
                 clipToOutline = true
-                setImageResource(R.drawable.ic_round_import_contacts_24)
-                imageTintList = android.content.res.ColorStateList.valueOf(resolveColor(com.google.android.material.R.attr.colorPrimary))
             }
+            val monogram = TextView(context).apply {
+                gravity = Gravity.CENTER
+                textSize = 21f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary))
+            }
+            val icon = ImageView(context).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setPadding(dp(5), dp(5), dp(5), dp(5))
+            }
+            iconFrame.addView(monogram, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ))
+            iconFrame.addView(icon)
             val name = TextView(context).apply {
                 textSize = 12f; maxLines = 1; gravity = Gravity.CENTER; setTypeface(typeface, Typeface.BOLD)
                 setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface)); setPadding(0, dp(8), 0, 0)
@@ -136,26 +155,46 @@ class ExploreFragment : Fragment() {
                 textSize = 10f; gravity = Gravity.CENTER
                 setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface)); setPadding(0, dp(2), 0, 0)
             }
-            content.addView(icon)
+            content.addView(iconFrame)
             content.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             content.addView(locale); card.addView(content)
-            return Holder(card, icon, name, locale)
+            return Holder(card, icon, monogram, name, locale)
         }
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val source = items[position]
             holder.name.text = source.title
             holder.locale.text = source.locale.ifBlank { "Multi-language" }
             holder.itemView.setOnClickListener { onClick(source) }
-            val host = runCatching { KotatsuMangaParser(source).hostUrl }.getOrNull().orEmpty()
-            val domain = Uri.parse(if (host.startsWith("http")) host else "https://" + host).host
-            if (!domain.isNullOrBlank()) {
-                val favicon = "https://www.google.com/s2/favicons?domain=" + Uri.encode(domain) + "&sz=128"
-                Glide.with(holder.icon).load(favicon).placeholder(R.drawable.ic_round_import_contacts_24)
-                    .error(R.drawable.ic_round_import_contacts_24).into(holder.icon)
+            holder.boundSourceName = source.name
+            holder.faviconJob?.cancel()
+            Glide.with(holder.icon).clear(holder.icon)
+            holder.icon.setImageDrawable(null)
+            holder.monogram.text = source.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+            holder.faviconJob = viewLifecycleOwner.lifecycleScope.launch {
+                val favicon = runCatching { KotatsuMangaParser(source).getFaviconUrl() }.getOrNull()
+                if (holder.boundSourceName == source.name && holder.bindingAdapterPosition != RecyclerView.NO_POSITION) {
+                    if (!favicon.isNullOrBlank()) {
+                        Glide.with(holder.icon).load(favicon).into(holder.icon)
+                    }
+                }
             }
         }
+        override fun onViewRecycled(holder: Holder) {
+            holder.faviconJob?.cancel()
+            Glide.with(holder.icon).clear(holder.icon)
+            super.onViewRecycled(holder)
+        }
         override fun getItemCount() = items.size
-        inner class Holder(item: View, val icon: ImageView, val name: TextView, val locale: TextView) : RecyclerView.ViewHolder(item)
+        inner class Holder(
+            item: View,
+            val icon: ImageView,
+            val monogram: TextView,
+            val name: TextView,
+            val locale: TextView,
+        ) : RecyclerView.ViewHolder(item) {
+            var faviconJob: Job? = null
+            var boundSourceName: String? = null
+        }
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
