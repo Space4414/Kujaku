@@ -97,7 +97,8 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
             val details = kotatsuParser.getDetails(toKotatsuManga(link, extra, sourceManga))
             updateSManga(sourceManga, details)
             KotatsuMangaMetadata(
-                rating = details.rating.takeIf { details.hasRating },
+                rating = details.rating.takeIf { details.hasRating }
+                    ?: extra?.get(EXTRA_RATING)?.toFloatOrNull()?.takeIf { it > 0f && it <= 1f },
                 genres = details.tags.map { it.title }.distinct(),
                 authors = details.authors.toList(),
                 alternativeTitles = details.altTitles.toList(),
@@ -230,6 +231,7 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
             EXTRA_ID to manga.id.toString(),
             EXTRA_PUBLIC_URL to manga.publicUrl,
             EXTRA_ALT_TITLES to manga.altTitles.joinToString("\n"),
+            EXTRA_RATING to manga.rating.toString(),
         )
         return ShowResponse(
             name = manga.title,
@@ -263,7 +265,7 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
                 .orEmpty(),
             url = url,
             publicUrl = publicUrl,
-            rating = 0f,
+            rating = extra?.get(EXTRA_RATING)?.toFloatOrNull() ?: 0f,
             contentRating = if (isNSFW) KotatsuContentRating.ADULT else null,
             coverUrl = manga.thumbnail_url,
             tags = tags,
@@ -371,5 +373,6 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
         const val EXTRA_ID = "kotatsu.id"
         const val EXTRA_PUBLIC_URL = "kotatsu.public_url"
         const val EXTRA_ALT_TITLES = "kotatsu.alt_titles"
+        const val EXTRA_RATING = "kotatsu.rating"
     }
 }
