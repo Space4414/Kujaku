@@ -37,7 +37,11 @@ import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.settings.saving.PrefManager
 import eu.kanade.tachiyomi.source.model.SManga
 import ani.dantotsu.themes.ThemeManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.koitharu.kotatsu.parsers.InternalParsersApi
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
@@ -516,6 +520,9 @@ class ExploreSourceActivity : AppCompatActivity() {
         private val onClick: (ShowResponse) -> Unit,
     ) : RecyclerView.Adapter<ResultsAdapter.Holder>() {
         private val items = mutableListOf<ShowResponse>()
+        private val chapterCounts = mutableMapOf<String, Int>()
+        private val chapterCountRequests = mutableSetOf<String>()
+        private val chapterCountSemaphore = Semaphore(2)
         private var faviconUrl: String? = null
 
         fun setSourceFavicon(url: String?) {
@@ -561,8 +568,33 @@ class ExploreSourceActivity : AppCompatActivity() {
             binding.itemCompactOngoing.isVisible = item.sManga?.status == SManga.ONGOING
             binding.itemCompactType.isVisible = false
             binding.itemCompactUserProgress.text = "~"
-            binding.itemCompactTotal.text = " | ${item.total ?: "~"}"
+            val knownChapterCount = item.total ?: chapterCounts[item.link]
+            binding.itemCompactTotal.text = " | ${knownChapterCount ?: "~"}"
             binding.itemCompactProgressContainer.isVisible = true
+            holder.metadataJob?.cancel()
+            holder.boundLink = item.link
+            if (knownChapterCount == null && chapterCountRequests.add(item.link)) {
+                holder.metadataJob = lifecycleScope.launch {
+                    val count = try {
+                        chapterCountSemaphore.withPermit {
+                            parser.getMetadata(item.link, item.extra, item.sManga).chapterCount
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        ani.dantotsu.util.Logger.log(error)
+                        null
+                    }
+                    if (count != null) {
+                        chapterCounts[item.link] = count
+                        if (holder.boundLink == item.link && holder.bindingAdapterPosition != RecyclerView.NO_POSITION) {
+                            holder.binding.itemCompactTotal.text = " | $count"
+                        }
+                    } else {
+                        chapterCountRequests.remove(item.link)
+                    }
+                }
+            }
             holder.sourceBadge.visibility = android.view.View.VISIBLE
             if (!faviconUrl.isNullOrBlank()) {
                 Glide.with(holder.sourceBadge).load(faviconUrl).centerInside().into(holder.sourceBadge)
@@ -576,9 +608,20 @@ class ExploreSourceActivity : AppCompatActivity() {
             binding.root.setOnClickListener { onClick(item) }
         }
 
+        override fun onViewRecycled(holder: Holder) {
+            holder.metadataJob?.cancel()
+            holder.boundLink?.let { link -> if (link !in chapterCounts) chapterCountRequests.remove(link) }
+            holder.boundLink = null
+            Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
+            super.onViewRecycled(holder)
+        }
+
         override fun getItemCount() = items.size
 
-        inner class Holder(val binding: ItemMediaCompactBinding, val sourceBadge: ImageView) : RecyclerView.ViewHolder(binding.root)
+        inner class Holder(val binding: ItemMediaCompactBinding, val sourceBadge: ImageView) : RecyclerView.ViewHolder(binding.root) {
+            var metadataJob: Job? = null
+            var boundLink: String? = null
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
