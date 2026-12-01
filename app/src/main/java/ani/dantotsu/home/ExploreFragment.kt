@@ -37,7 +37,7 @@ class ExploreFragment : Fragment() {
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(28), dp(20), dp(100))
-            setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorBackground))
+            setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface))
         }
         root.addView(TextView(context).apply {
             text = getString(R.string.explore)
