@@ -9,6 +9,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.ScrollView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -221,6 +222,7 @@ class ExploreSourceActivity : AppCompatActivity() {
             onSearch = { showBrowseScreen(); searchInput.requestFocus() },
             onSort = { order -> selectedSort = order; refreshSortLabel(); showBrowseScreen() },
             onFilters = { showBrowseScreen(); showFilterDialog() },
+            onSourcePicker = { showSourcePicker() },
         )
         discoveryList.adapter = sourcePageAdapter
         discoveryRoot.addView(discoveryList, LinearLayout.LayoutParams(
@@ -256,6 +258,56 @@ class ExploreSourceActivity : AppCompatActivity() {
         }
     }
 
+    private fun showSourcePicker() {
+        val enabled = KotatsuSources.enabledNames().mapNotNull { KotatsuSources.source(it) }
+        if (enabled.isEmpty()) return
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.kotatsu_sources)
+            .setView(ScrollView(this).apply { addView(content) })
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        enabled.forEach { source ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                isClickable = true
+                isFocusable = true
+            }
+            val icon = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(14) }
+                setImageResource(R.drawable.ic_round_book_24)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                tag = source.name
+            }
+            val title = TextView(this).apply {
+                text = source.title
+                textSize = 15f
+                setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
+                maxLines = 1
+            }
+            row.addView(icon)
+            row.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.setOnClickListener {
+                dialog.dismiss()
+                startActivity(Intent(this, ExploreSourceActivity::class.java).putExtra(EXTRA_SOURCE_NAME, source.name))
+                finish()
+            }
+            content.addView(row)
+            lifecycleScope.launch {
+                val favicon = runCatching { KotatsuMangaParser(source).getFaviconUrl() }.getOrNull()
+                if (icon.tag == source.name && !favicon.isNullOrBlank()) {
+                    Glide.with(icon).load(favicon).centerInside().into(icon)
+                }
+            }
+        }
+        dialog.show()
+    }
+
     private fun showDiscoveryScreen() {
         discoveryRoot.isVisible = true
         browseRoot.isVisible = false
@@ -268,7 +320,7 @@ class ExploreSourceActivity : AppCompatActivity() {
     }
 
     private suspend fun loadSourceHome() {
-        MangaSources.refreshKotatsuSources()
+        withContext(Dispatchers.IO) { MangaSources.refreshKotatsuSources() }
         val available = withContext(Dispatchers.IO) { parser.availableSortOrders }
         val popularSort = available.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }
         val latestSort = SortOrder.UPDATED.takeIf { it in available }

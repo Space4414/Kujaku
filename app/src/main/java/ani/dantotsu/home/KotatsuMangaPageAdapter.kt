@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
+import android.view.ViewGroup
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -41,6 +42,7 @@ class KotatsuMangaPageAdapter(
     private val onSearch: () -> Unit,
     private val onSort: (SortOrder) -> Unit,
     private val onFilters: () -> Unit,
+    private val onSourcePicker: () -> Unit,
 ) : RecyclerView.Adapter<KotatsuMangaPageAdapter.PageHolder>() {
     private val handler = Handler(Looper.getMainLooper())
     private var featured: List<Media> = emptyList()
@@ -64,6 +66,10 @@ class KotatsuMangaPageAdapter(
         b.mangaNovelRecyclerView.isVisible = false
         b.mangaNovelProgressBar.isVisible = false
 
+        val background = activity.getThemeColor(android.R.attr.windowBackground)
+        val transparentSurface = (background and 0x00FFFFFF) or 0x28000000
+        trending.searchBar.boxBackgroundColor = transparentSurface
+        (trending.userAvatar.parent as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(transparentSurface)
         trending.searchBar.hint = activity.getString(R.string.search)
         trending.searchBarText.setText(parser.displayName)
         trending.searchBarText.setOnClickListener { onSearch() }
@@ -78,7 +84,7 @@ class KotatsuMangaPageAdapter(
                 activity.getThemeColor(com.google.android.material.R.attr.colorPrimary)
             )
         }
-        trending.userAvatar.setOnClickListener { onFilters() }
+        trending.userAvatar.setOnClickListener { onSourcePicker() }
         trending.notificationCount.isVisible = false
         trending.trendingProgressBar.isVisible = featured.isEmpty()
 
