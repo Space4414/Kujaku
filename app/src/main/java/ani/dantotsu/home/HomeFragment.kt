@@ -33,6 +33,13 @@ import ani.dantotsu.databinding.FragmentHomeBinding
 import ani.dantotsu.home.status.UserStatusAdapter
 import ani.dantotsu.loadImage
 import ani.dantotsu.media.Media
+import ani.dantotsu.media.Author
+import ani.dantotsu.media.Selected
+import ani.dantotsu.media.MediaDetailsActivity
+import ani.dantotsu.media.manga.Manga
+import ani.dantotsu.parsers.HMangaSources
+import ani.dantotsu.parsers.MangaSources
+import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.media.MediaAdaptor
 import ani.dantotsu.media.MediaListViewActivity
 import ani.dantotsu.media.user.ListActivity
@@ -58,6 +65,7 @@ import kotlin.math.min
 
 class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
+    private var kotatsuContinueAdapter: KotatsuContinueAdapter? = null
     private val binding get() = _binding!!
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -66,6 +74,63 @@ class HomeFragment : Fragment() {
     ): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         return binding.root
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshKotatsuContinue()
+    }
+
+    private fun refreshKotatsuContinue() {
+        val currentBinding = _binding ?: return
+        val entries = KotatsuContinueReading.get(requireContext())
+        kotatsuContinueAdapter?.submit(entries)
+        currentBinding.homeKotatsuContinueContainer.isVisible = entries.isNotEmpty()
+    }
+
+    private fun openKotatsuEntry(entry: KotatsuContinueEntry) {
+        val source = KotatsuSources.source(entry.sourceKey)
+        if (source == null) {
+            snackString("This source is no longer available")
+            return
+        }
+        val sources = if (entry.isAdult) HMangaSources else MangaSources
+        val sourceIndex = sources.names.indexOf(entry.sourceTitle)
+        if (sourceIndex < 0) {
+            snackString("Enable " + entry.sourceTitle + " in Explore to continue reading")
+            return
+        }
+        val media = Media(
+            manga = Manga(
+                totalChapters = entry.chapterCount,
+                author = entry.author?.takeIf { it.isNotBlank() }?.let {
+                    Author(id = 0, name = it, image = null, role = "Author")
+                },
+            ),
+            id = entry.mediaId,
+            name = entry.title,
+            nameRomaji = entry.title,
+            userPreferredName = entry.title,
+            cover = entry.cover,
+            isAdult = entry.isAdult,
+            format = "MANGA",
+            source = entry.parserName,
+            status = entry.status,
+            meanScore = entry.rating,
+            tags = ArrayList(entry.genres),
+            synonyms = ArrayList(entry.alternativeTitles),
+            description = entry.description,
+        ).apply {
+            selected = Selected(window = 0, sourceIndex = sourceIndex)
+            cameFromContinue = true
+        }
+        PrefManager.setCustomVal("kotatsu_resume_chapter_" + entry.mediaId, entry.chapterLink.orEmpty())
+        startActivity(
+            Intent(requireContext(), MediaDetailsActivity::class.java)
+                .putExtra("media", media)
+                .putExtra(MediaDetailsActivity.EXTRA_EXPLORE_SOURCE, entry.parserName)
+                .putExtra(MediaDetailsActivity.EXTRA_EXPLORE_SOURCE_INDEX, sourceIndex)
+        )
     }
 
     override fun onDestroyView() {
@@ -147,6 +212,13 @@ class HomeFragment : Fragment() {
             )
             false
         }
+
+        binding.homeKotatsuContinueRecyclerView.layoutManager = LinearLayoutManager(
+            requireContext(), LinearLayoutManager.HORIZONTAL, false
+        )
+        kotatsuContinueAdapter = KotatsuContinueAdapter(::openKotatsuEntry)
+        binding.homeKotatsuContinueRecyclerView.adapter = kotatsuContinueAdapter
+        refreshKotatsuContinue()
 
         binding.homeContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             bottomMargin = navBarHeight
