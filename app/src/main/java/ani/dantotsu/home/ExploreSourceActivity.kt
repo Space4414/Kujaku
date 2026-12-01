@@ -80,7 +80,7 @@ class ExploreSourceActivity : AppCompatActivity() {
             hint = getString(R.string.explore_search_hint, source.title); singleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
-            setHintTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            setHintTextColor(color(com.google.android.material.R.attr.colorOnSurface))
             setBackgroundColor(android.graphics.Color.TRANSPARENT); textSize = 15f
             layoutParams = LinearLayout.LayoutParams(0, dp(54), 1f)
             setOnEditorActionListener { _, actionId, _ ->
@@ -106,7 +106,7 @@ class ExploreSourceActivity : AppCompatActivity() {
         content.addView(progress, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER))
         message = TextView(this).apply {
             text = getString(R.string.explore_search_prompt); textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant)); setPadding(dp(24), dp(24), dp(24), dp(24))
+            setTextColor(color(com.google.android.material.R.attr.colorOnSurface)); setPadding(dp(24), dp(24), dp(24), dp(24))
         }
         content.addView(message, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         root.addView(content); setContentView(root)
