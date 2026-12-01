@@ -53,6 +53,7 @@ class ExploreSourceActivity : AppCompatActivity() {
     private lateinit var message: TextView
     private lateinit var sortButton: TextView
     private lateinit var filterButton: TextView
+    private var sourceFaviconUrl: String? = null
 
     private var filterOptions = MangaListFilterOptions()
     private var selectedSort: SortOrder = SortOrder.UPDATED
@@ -195,6 +196,10 @@ class ExploreSourceActivity : AppCompatActivity() {
 
         loadFilterOptions()
         loadPage(reset = true)
+        lifecycleScope.launch {
+            sourceFaviconUrl = runCatching { parser.getFaviconUrl() }.getOrNull()
+            resultsAdapter.setSourceFavicon(sourceFaviconUrl)
+        }
     }
 
     private fun loadFilterOptions() {
@@ -476,6 +481,12 @@ class ExploreSourceActivity : AppCompatActivity() {
         private val onClick: (ShowResponse) -> Unit,
     ) : RecyclerView.Adapter<ResultsAdapter.Holder>() {
         private val items = mutableListOf<ShowResponse>()
+        private var faviconUrl: String? = null
+
+        fun setSourceFavicon(url: String?) {
+            faviconUrl = url
+            notifyItemRangeChanged(0, items.size)
+        }
 
         fun submit(items: List<ShowResponse>) {
             this.items.clear()
@@ -489,7 +500,19 @@ class ExploreSourceActivity : AppCompatActivity() {
                 parent,
                 false,
             )
-            return Holder(binding)
+            val sourceBadge = ImageView(parent.context).apply {
+                layoutParams = FrameLayout.LayoutParams(dp(26), dp(26), Gravity.TOP or Gravity.START).apply {
+                    setMargins(dp(6), dp(6), 0, 0)
+                }
+                background = rounded(color(com.google.android.material.R.attr.colorSurface), dp(9))
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                elevation = dp(10).toFloat()
+                contentDescription = getString(R.string.explore_source_badge_description)
+                visibility = android.view.View.GONE
+            }
+            binding.itemCompactCard.addView(sourceBadge)
+            return Holder(binding, sourceBadge)
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -503,12 +526,18 @@ class ExploreSourceActivity : AppCompatActivity() {
             binding.itemCompactOngoing.isVisible = false
             binding.itemCompactType.isVisible = false
             binding.itemCompactProgressContainer.isVisible = false
+            holder.sourceBadge.visibility = if (faviconUrl.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
+            if (!faviconUrl.isNullOrBlank()) {
+                Glide.with(holder.sourceBadge).load(faviconUrl).centerInside().into(holder.sourceBadge)
+            } else {
+                Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
+            }
             binding.root.setOnClickListener { onClick(item) }
         }
 
         override fun getItemCount() = items.size
 
-        inner class Holder(val binding: ItemMediaCompactBinding) : RecyclerView.ViewHolder(binding.root)
+        inner class Holder(val binding: ItemMediaCompactBinding, val sourceBadge: ImageView) : RecyclerView.ViewHolder(binding.root)
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
