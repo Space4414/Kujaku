@@ -384,13 +384,9 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         }
         val commentTab =
             navBar.createTab(R.drawable.ic_round_comment_24, R.string.comments, R.id.comment)
-        if (exploreMode) {
-            navBar.addTab(watchTab)
-            selected = 0
-        } else {
-            navBar.addTab(infoTab)
-            navBar.addTab(watchTab)
-        }
+        navBar.addTab(infoTab)
+        navBar.addTab(watchTab)
+        if (exploreMode) selected = 0
         if (!exploreMode && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) {
             navBar.addTab(commentTab)
         }
@@ -465,10 +461,10 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
     ) :
         FragmentStateAdapter(fragmentManager, lifecycle) {
 
-        override fun getItemCount(): Int = if (exploreMode) 1 else 3
+        override fun getItemCount(): Int = if (exploreMode) 2 else 3
 
         override fun createFragment(position: Int): Fragment {
-            if (exploreMode) return MangaReadFragment()
+            if (exploreMode) return if (position == 0) MediaInfoFragment() else MangaReadFragment()
             return when (position) {
             0 -> MediaInfoFragment()
             1 -> when (mediaType) {
