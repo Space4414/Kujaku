@@ -73,6 +73,10 @@ object KotatsuContinueReading {
         val entries = get(context)
         val index = entries.indexOfFirst { it.mediaId == mediaId }
         if (index < 0) return
+        val current = entries[index]
+        if (current.chapterLink == chapterLink && current.page == page &&
+            current.totalPages == totalPages && current.chapterNumber == chapterNumber
+        ) return
         val updated = entries.toMutableList()
         updated[index] = updated[index].copy(
             chapterLink = chapterLink,
