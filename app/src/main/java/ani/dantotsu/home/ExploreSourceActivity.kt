@@ -548,11 +548,15 @@ class ExploreSourceActivity : AppCompatActivity() {
             binding.itemCompactOngoing.isVisible = false
             binding.itemCompactType.isVisible = false
             binding.itemCompactProgressContainer.isVisible = false
-            holder.sourceBadge.visibility = if (faviconUrl.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
+            holder.sourceBadge.visibility = android.view.View.VISIBLE
             if (!faviconUrl.isNullOrBlank()) {
                 Glide.with(holder.sourceBadge).load(faviconUrl).centerInside().into(holder.sourceBadge)
             } else {
                 Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
+                holder.sourceBadge.setImageResource(R.drawable.ic_round_book_24)
+                holder.sourceBadge.imageTintList = android.content.res.ColorStateList.valueOf(
+                    color(com.google.android.material.R.attr.colorPrimary)
+                )
             }
             binding.root.setOnClickListener { onClick(item) }
         }
