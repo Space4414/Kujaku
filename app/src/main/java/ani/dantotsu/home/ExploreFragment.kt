@@ -85,7 +85,7 @@ class ExploreFragment : Fragment() {
             text = getString(R.string.explore_empty_sources)
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface))
             setPadding(dp(20), dp(36), dp(20), dp(36))
             background = roundedBackground(resolveColor(com.google.android.material.R.attr.colorSurface), dp(20))
             visibility = View.GONE
@@ -130,7 +130,7 @@ class ExploreFragment : Fragment() {
             }
             val locale = TextView(context).apply {
                 textSize = 10f; gravity = Gravity.CENTER
-                setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant)); setPadding(0, dp(2), 0, 0)
+                setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface)); setPadding(0, dp(2), 0, 0)
             }
             content.addView(icon)
             content.addView(name, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
