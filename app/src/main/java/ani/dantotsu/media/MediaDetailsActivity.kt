@@ -386,7 +386,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             navBar.createTab(R.drawable.ic_round_comment_24, R.string.comments, R.id.comment)
         navBar.addTab(infoTab)
         navBar.addTab(watchTab)
-        if (exploreMode) selected = 0
+        if (exploreMode) selected = if (media.cameFromContinue) 1 else 0
         if (!exploreMode && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) {
             navBar.addTab(commentTab)
         }
