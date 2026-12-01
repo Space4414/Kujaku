@@ -34,6 +34,7 @@ import ani.dantotsu.parsers.MangaSources
 import ani.dantotsu.parsers.ShowResponse
 import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.settings.saving.PrefManager
+import ani.dantotsu.themes.ThemeManager
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.parsers.InternalParsersApi
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
@@ -67,6 +68,7 @@ class ExploreSourceActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ThemeManager(this).applyTheme()
         val sourceName = intent.getStringExtra(EXTRA_SOURCE_NAME) ?: run { finish(); return }
         val source = KotatsuSources.source(sourceName) ?: run { finish(); return }
         parser = KotatsuMangaParser(source)
@@ -414,7 +416,7 @@ class ExploreSourceActivity : AppCompatActivity() {
         if (openingManga) return
         MangaSources.refreshKotatsuSources()
         val sources = if (parser.isNSFW) HMangaSources else MangaSources
-        val sourceIndex = sources.names.indexOf(parser.name)
+        val sourceIndex = sources.names.indexOf(parser.displayName)
         if (sourceIndex < 0) {
             message.text = getString(R.string.explore_source_unavailable)
             message.isVisible = true
