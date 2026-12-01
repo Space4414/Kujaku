@@ -52,13 +52,13 @@ class ExploreSourceActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(18), dp(18), dp(12))
-            setBackgroundColor(color(com.google.android.material.R.attr.colorBackground))
+            setBackgroundColor(color(com.google.android.material.R.attr.colorSurface))
         }
         val toolbar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         toolbar.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_round_arrow_back_ios_new_24)
             imageTintList = android.content.res.ColorStateList.valueOf(color(com.google.android.material.R.attr.colorOnBackground))
-            contentDescription = getString(R.string.back); setPadding(dp(8), dp(8), dp(16), dp(8))
+            contentDescription = getString(R.string.navigate_back); setPadding(dp(8), dp(8), dp(16), dp(8))
             setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         toolbar.addView(TextView(this).apply {
@@ -77,7 +77,7 @@ class ExploreSourceActivity : AppCompatActivity() {
             setPadding(dp(16), 0, dp(12), 0)
         }
         searchInput = EditText(this).apply {
-            hint = getString(R.string.explore_search_hint, source.title); singleLine = true
+            hint = getString(R.string.explore_search_hint, source.title); maxLines = 1
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
             setHintTextColor(color(com.google.android.material.R.attr.colorOnSurface))
