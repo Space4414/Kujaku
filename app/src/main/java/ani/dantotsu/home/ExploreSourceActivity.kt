@@ -24,6 +24,7 @@ import ani.dantotsu.R
 import ani.dantotsu.databinding.ItemMediaCompactBinding
 import ani.dantotsu.loadImage
 import ani.dantotsu.media.Media
+import ani.dantotsu.media.Author
 import ani.dantotsu.media.MediaDetailsActivity
 import ani.dantotsu.media.Selected
 import ani.dantotsu.media.manga.Manga
@@ -60,6 +61,7 @@ class ExploreSourceActivity : AppCompatActivity() {
     private var activeQuery = ""
     private var pageOffset = 0
     private var loading = false
+    private var openingManga = false
     private var canLoadMore = true
     private val results = mutableListOf<ShowResponse>()
 
@@ -409,6 +411,7 @@ class ExploreSourceActivity : AppCompatActivity() {
     }
 
     private fun openManga(result: ShowResponse) {
+        if (openingManga) return
         MangaSources.refreshKotatsuSources()
         val sources = if (parser.isNSFW) HMangaSources else MangaSources
         val sourceIndex = sources.names.indexOf(parser.name)
@@ -417,30 +420,54 @@ class ExploreSourceActivity : AppCompatActivity() {
             message.isVisible = true
             return
         }
-        val hash = (intent.getStringExtra(EXTRA_SOURCE_NAME) + ":" + result.link).hashCode().toLong()
-        val mediaId = (-(kotlin.math.abs(hash) % (Int.MAX_VALUE - 1))).toInt().coerceAtMost(-2)
-        val media = Media(
-            manga = Manga(),
-            id = mediaId,
-            name = result.name,
-            nameRomaji = result.name,
-            userPreferredName = result.name,
-            cover = result.sManga?.thumbnail_url,
-            isAdult = parser.isNSFW,
-            format = "MANGA",
-            source = parser.name,
-            description = result.sManga?.description,
-        )
-        val selected = Selected(window = 0, sourceIndex = sourceIndex)
-        media.selected = selected
-        PrefManager.setCustomVal("Selected-$mediaId", selected)
-        sources.saveResponse(sourceIndex, mediaId, result)
-        startActivity(
-            Intent(this, MediaDetailsActivity::class.java)
-                .putExtra("media", media)
-                .putExtra(MediaDetailsActivity.EXTRA_EXPLORE_SOURCE, parser.name)
-                .putExtra(MediaDetailsActivity.EXTRA_EXPLORE_SOURCE_INDEX, sourceIndex),
-        )
+        openingManga = true
+        progress.isVisible = true
+        lifecycleScope.launch {
+            val metadata = runCatching {
+                parser.getMetadata(result.link, result.extra, result.sManga)
+            }.onFailure { ani.dantotsu.util.Logger.log(it) }.getOrNull()
+            progress.isVisible = false
+            openingManga = false
+            if (isFinishing || isDestroyed) return@launch
+
+            val hash = (intent.getStringExtra(EXTRA_SOURCE_NAME) + ":" + result.link).hashCode().toLong()
+            val mediaId = (-(kotlin.math.abs(hash) % (Int.MAX_VALUE - 1))).toInt().coerceAtMost(-2)
+            val fallbackAuthors = listOfNotNull(result.sManga?.author, result.sManga?.artist)
+                .flatMap { it.split(",") }.map { it.trim() }.filter { it.isNotEmpty() }
+            val authors = metadata?.authors?.takeIf { it.isNotEmpty() } ?: fallbackAuthors
+            val genres = metadata?.genres?.takeIf { it.isNotEmpty() }
+                ?: result.sManga?.genre?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+            val media = Media(
+                manga = Manga(
+                    totalChapters = metadata?.chapterCount,
+                    author = authors.takeIf { it.isNotEmpty() }?.joinToString(", ")
+                        ?.let { Author(id = 0, name = it, image = null, role = "Author") },
+                ),
+                id = mediaId,
+                name = result.name,
+                nameRomaji = result.name,
+                userPreferredName = result.name,
+                cover = result.sManga?.thumbnail_url,
+                isAdult = parser.isNSFW,
+                format = "MANGA",
+                source = parser.name,
+                status = metadata?.status,
+                meanScore = metadata?.rating?.let { (it * 100).toInt() },
+                tags = ArrayList(genres.distinct()),
+                synonyms = ArrayList(metadata?.alternativeTitles.orEmpty()),
+                description = metadata?.description ?: result.sManga?.description,
+            )
+            val selected = Selected(window = 0, sourceIndex = sourceIndex)
+            media.selected = selected
+            PrefManager.setCustomVal("Selected-$mediaId", selected)
+            sources.saveResponse(sourceIndex, mediaId, result)
+            startActivity(
+                Intent(this@ExploreSourceActivity, MediaDetailsActivity::class.java)
+                    .putExtra("media", media)
+                    .putExtra(MediaDetailsActivity.EXTRA_EXPLORE_SOURCE, parser.name)
+                    .putExtra(MediaDetailsActivity.EXTRA_EXPLORE_SOURCE_INDEX, sourceIndex),
+            )
+        }
     }
 
     private inner class ResultsAdapter(
