@@ -56,7 +56,7 @@ class ExploreSourceActivity : AppCompatActivity() {
         }
         val toolbar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         toolbar.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_round_arrow_back_24)
+            setImageResource(R.drawable.ic_round_arrow_back_ios_new_24)
             imageTintList = android.content.res.ColorStateList.valueOf(color(com.google.android.material.R.attr.colorOnBackground))
             contentDescription = getString(R.string.back); setPadding(dp(8), dp(8), dp(16), dp(8))
             setOnClickListener { finish() }
@@ -143,7 +143,8 @@ class ExploreSourceActivity : AppCompatActivity() {
         media.selected = selected; PrefManager.setCustomVal("Selected-$mediaId", selected)
         sources.saveResponse(sourceIndex, mediaId, result)
         startActivity(Intent(this, MediaDetailsActivity::class.java)
-            .putExtra("media", media).putExtra(MediaDetailsActivity.EXTRA_EXPLORE_SOURCE, parser.name))
+            .putExtra("media", media).putExtra(MediaDetailsActivity.EXTRA_EXPLORE_SOURCE, parser.name)
+            .putExtra(MediaDetailsActivity.EXTRA_EXPLORE_SOURCE_INDEX, sourceIndex))
     }
 
     private inner class ResultsAdapter(private val onClick: (ShowResponse) -> Unit) : RecyclerView.Adapter<ResultsAdapter.Holder>() {
