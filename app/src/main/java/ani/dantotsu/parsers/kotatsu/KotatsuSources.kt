@@ -31,7 +31,6 @@ object KotatsuSources {
     fun enabledSources(): List<Lazier<BaseParser>> =
         enabledNames().mapNotNull { byName[it] }.map { source ->
             val locale = source.locale.ifBlank { "multi" }
-            val name = "Kotatsu: " + source.title + " (" + locale + ")"
-            Lazier<BaseParser>({ KotatsuMangaParser(source) }, name)
+            Lazier<BaseParser>({ KotatsuMangaParser(source) }, source.title)
         }
 }
