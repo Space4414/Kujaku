@@ -10,12 +10,19 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import ani.dantotsu.R
 import ani.dantotsu.databinding.ItemMediaCompactBinding
 import ani.dantotsu.loadImage
 import com.bumptech.glide.Glide
 import eu.kanade.tachiyomi.source.model.SManga
 import ani.dantotsu.parsers.ShowResponse
+import ani.dantotsu.parsers.KotatsuMangaParser
 
 /** One manga result discovered from an enabled Kotatsu source. */
 data class KotatsuSearchResult(
@@ -23,13 +30,18 @@ data class KotatsuSearchResult(
     val sourceTitle: String,
     val faviconUrl: String?,
     val response: ShowResponse,
+    val parser: KotatsuMangaParser,
 )
 
 /** Native Kujaku card presentation for manga found outside AniList. */
 class KotatsuSearchAdapter(
+    private val activity: SearchActivity,
     private val onClick: (KotatsuSearchResult) -> Unit,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private val items = mutableListOf<KotatsuSearchResult>()
+    private val chapterCounts = mutableMapOf<String, Int>()
+    private val chapterCountRequests = mutableSetOf<String>()
+    private val chapterCountSemaphore = Semaphore(2)
 
     fun submit(results: List<KotatsuSearchResult>) {
         items.clear()
@@ -89,8 +101,32 @@ class KotatsuSearchAdapter(
         binding.itemCompactOngoing.isVisible = manga.sManga?.status == SManga.ONGOING
         binding.itemCompactType.isVisible = false
         binding.itemCompactUserProgress.text = "~"
-        binding.itemCompactTotal.text = " | ${manga.total ?: "~"}"
+        val knownChapterCount = manga.total ?: chapterCounts[manga.link]
+        binding.itemCompactTotal.text = " | ${knownChapterCount ?: "~"}"
         binding.itemCompactProgressContainer.isVisible = true
+        holder.metadataJob?.cancel()
+        holder.boundLink = manga.link
+        if (knownChapterCount == null && chapterCountRequests.add(manga.link)) {
+            holder.metadataJob = activity.lifecycleScope.launch {
+                val count = try {
+                    chapterCountSemaphore.withPermit {
+                        item.parser.getMetadata(manga.link, manga.extra, manga.sManga).chapterCount
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                if (count != null) {
+                    chapterCounts[manga.link] = count
+                    if (holder.boundLink == manga.link && holder.bindingAdapterPosition != RecyclerView.NO_POSITION) {
+                        holder.binding.itemCompactTotal.text = " | $count"
+                    }
+                } else {
+                    chapterCountRequests.remove(manga.link)
+                }
+            }
+        }
 
         Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
         if (!item.faviconUrl.isNullOrBlank()) {
@@ -106,7 +142,12 @@ class KotatsuSearchAdapter(
     }
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
-        if (holder is MangaHolder) Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
+        if (holder is MangaHolder) {
+            holder.metadataJob?.cancel()
+            holder.boundLink?.let { link -> if (link !in chapterCounts) chapterCountRequests.remove(link) }
+            holder.boundLink = null
+            Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
+        }
         super.onViewRecycled(holder)
     }
 
@@ -114,7 +155,10 @@ class KotatsuSearchAdapter(
     private class MangaHolder(
         val binding: ItemMediaCompactBinding,
         val sourceBadge: ImageView,
-    ) : RecyclerView.ViewHolder(binding.root)
+    ) : RecyclerView.ViewHolder(binding.root) {
+        var metadataJob: Job? = null
+        var boundLink: String? = null
+    }
 
     private companion object {
         const val TYPE_HEADER = 0
