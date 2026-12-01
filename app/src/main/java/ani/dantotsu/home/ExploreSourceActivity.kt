@@ -35,6 +35,7 @@ import ani.dantotsu.parsers.MangaSources
 import ani.dantotsu.parsers.ShowResponse
 import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.settings.saving.PrefManager
+import ani.dantotsu.settings.saving.PrefName
 import eu.kanade.tachiyomi.source.model.SManga
 import ani.dantotsu.themes.ThemeManager
 import kotlinx.coroutines.CancellationException
