@@ -68,10 +68,6 @@ import kotlin.math.abs
 
 
 class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedListener {
-    companion object {
-        const val EXTRA_EXPLORE_SOURCE = "explore_source_name"
-        const val EXTRA_EXPLORE_SOURCE_INDEX = "explore_source_index"
-    }
     lateinit var launcher: LauncherWrapper
     lateinit var binding: ActivityMediaBinding
     private val scope = lifecycleScope
@@ -613,6 +609,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
     }
 
     companion object {
+        const val EXTRA_EXPLORE_SOURCE = "explore_source_name"
+        const val EXTRA_EXPLORE_SOURCE_INDEX = "explore_source_index"
         var mediaSingleton: Media? = null
     }
 }
