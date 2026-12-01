@@ -200,7 +200,7 @@ class SearchActivity : AppCompatActivity() {
         } else {
             SupportingSearchAdapter(this, searchType)
         }
-        kotatsuSearchAdapter = KotatsuSearchAdapter { result ->
+        kotatsuSearchAdapter = KotatsuSearchAdapter(this) { result ->
             startActivity(
                 Intent(this, ExploreSourceActivity::class.java)
                     .putExtra(ExploreSourceActivity.EXTRA_SOURCE_NAME, result.sourceName)
@@ -519,7 +519,7 @@ class SearchActivity : AppCompatActivity() {
                                     null
                                 }
                                 results.take(8).map { result ->
-                                    KotatsuSearchResult(source.name, source.title, favicon, result)
+                                    KotatsuSearchResult(source.name, source.title, favicon, result, parser)
                                 }
                             }
                         }
