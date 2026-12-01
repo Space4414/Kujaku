@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Rect as AndroidRect
 import android.os.Handler
+import android.os.Build
 import android.os.Looper
 import android.util.Base64
 import android.webkit.WebSettings
@@ -23,6 +24,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.CookieJar
+import okhttp3.Cookie
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -106,8 +108,11 @@ class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
 
                     webView.settings.javaScriptEnabled = true
                     webView.settings.domStorageEnabled = true
+                    webView.settings.userAgentString = getDefaultUserAgent()
+                    configureWebViewCookies(webView, baseUrl)
                     webView.webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView, url: String) {
+                            persistWebViewCookies(url)
                             if (evaluated || !continuation.isActive) return
                             evaluated = true
                             view.evaluateJavascript(script) { result -> complete(result) }
@@ -196,6 +201,7 @@ class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
             webView.settings.javaScriptEnabled = true
             webView.settings.domStorageEnabled = true
             webView.settings.userAgentString = getDefaultUserAgent()
+            configureWebViewCookies(webView, pageUrl)
             webView.webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
                     view: WebView,
@@ -226,6 +232,7 @@ class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
                 }
 
                 override fun onPageFinished(view: WebView, url: String) {
+                    persistWebViewCookies(url)
                     val pageScript = config.pageScript
                     if (!pageScript.isNullOrBlank() && !pageScriptStarted) {
                         pageScriptStarted = true
@@ -239,6 +246,27 @@ class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
             handler.postDelayed(hardTimeout!!, config.timeoutMs.coerceAtLeast(1L))
             runCatching { webView.loadUrl(pageUrl) }.onFailure { complete() }
         }
+    }
+
+    private fun configureWebViewCookies(webView: WebView, url: String) {
+        val manager = CookieManager.getInstance()
+        manager.setAcceptCookie(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            CookieManager.setAcceptThirdPartyCookies(webView, true)
+        }
+        val target = runCatching { url.toHttpUrl() }.getOrNull() ?: return
+        networkHelper.cookieJar.loadForRequest(target).forEach { cookie ->
+            manager.setCookie(target.toString(), cookie.toString())
+        }
+        manager.flush()
+    }
+
+    private fun persistWebViewCookies(url: String) {
+        val target = runCatching { url.toHttpUrl() }.getOrNull() ?: return
+        val cookies = CookieManager.getInstance().getCookie(url).orEmpty()
+            .split(";")
+            .mapNotNull { Cookie.parse(target, it.trim()) }
+        if (cookies.isNotEmpty()) networkHelper.cookieJar.saveFromResponse(target, cookies)
     }
 
     private fun matchesInterceptionFilter(script: String?, requestUrl: String): Boolean {
