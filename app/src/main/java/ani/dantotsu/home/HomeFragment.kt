@@ -135,6 +135,7 @@ class HomeFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        kotatsuContinueAdapter = null
         _binding = null
     }
 
