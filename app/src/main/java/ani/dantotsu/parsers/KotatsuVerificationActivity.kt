@@ -126,8 +126,11 @@ class KotatsuVerificationActivity : Activity() {
             // and image requests, not just the challenge URL's directory.
             val attributes = buildString {
                 append(pair)
-                append("; Domain=")
-                append(target.host)
+                // __Host- cookies must not have a Domain attribute.
+                if (!pair.substringBefore("=").startsWith("__Host-")) {
+                    append("; Domain=")
+                    append(target.host)
+                }
                 append("; Path=/")
                 if (target.isHttps) append("; Secure")
             }
