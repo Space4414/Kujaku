@@ -242,7 +242,7 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
             link = manga.url,
             coverUrl = FileUrl(manga.coverUrl ?: manga.largeCoverUrl ?: defaultImage, headers),
             otherNames = manga.altTitles.toList(),
-            total = null,
+            total = manga.chapters?.size,
             extra = extra,
             sManga = sManga,
         )
