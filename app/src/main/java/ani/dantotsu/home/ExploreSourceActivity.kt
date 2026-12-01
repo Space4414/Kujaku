@@ -68,7 +68,7 @@ class ExploreSourceActivity : AppCompatActivity() {
         root.addView(toolbar)
         root.addView(TextView(this).apply {
             text = getString(R.string.explore_source_hint, source.locale.ifBlank { "Multi-language" })
-            textSize = 13f; setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            textSize = 13f; setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
             setPadding(0, dp(2), 0, dp(16))
         })
         val searchRow = LinearLayout(this).apply {
@@ -161,7 +161,7 @@ class ExploreSourceActivity : AppCompatActivity() {
             val cover = ImageView(parent.context).apply {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(154))
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                background = rounded(color(com.google.android.material.R.attr.colorSurfaceVariant), dp(12)); clipToOutline = true
+                background = rounded(color(com.google.android.material.R.attr.colorSurface), dp(12)); clipToOutline = true
             }
             val name = TextView(parent.context).apply {
                 textSize = 12f; maxLines = 2; setTypeface(typeface, Typeface.BOLD)
