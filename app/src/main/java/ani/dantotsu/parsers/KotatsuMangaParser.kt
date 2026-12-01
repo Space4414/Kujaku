@@ -77,8 +77,10 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
             val baseUrl = kotatsuParser.domain.let {
                 if (it.startsWith("http://", true) || it.startsWith("https://", true)) it else "https://$it"
             }
-            favicons.find(96)?.url
-                ?: favicons.find(48)?.url
+            val bitmapTypes = setOf("png", "jpg", "jpeg", "webp", "gif")
+            favicons.find(96, bitmapTypes)?.url
+                ?: favicons.find(48, bitmapTypes)?.url
+                ?: favicons.find(32, bitmapTypes)?.url
                 ?: runCatching { baseUrl.toHttpUrl().resolve("/favicon.ico")?.toString() }.getOrNull()
         }
     }
