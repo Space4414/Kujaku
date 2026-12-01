@@ -172,7 +172,7 @@ class MediaInfoFragment : Fragment() {
                     if (media.anime.author != null) {
                         binding.mediaInfoAuthorContainer.visibility = View.VISIBLE
                         binding.mediaInfoAuthor.text = media.anime.author!!.name
-                        if (!offline && !isKotatsuSource) {
+                        if (!offline) {
                             binding.mediaInfoAuthorContainer.setOnClickListener {
                                 ContextCompat.startActivity(
                                     requireActivity(),
@@ -199,7 +199,7 @@ class MediaInfoFragment : Fragment() {
                     if (media.manga.author != null) {
                         binding.mediaInfoAuthorContainer.visibility = View.VISIBLE
                         binding.mediaInfoAuthor.text = media.manga.author!!.name
-                        if (!offline) {
+                        if (!offline && !isKotatsuSource) {
                             binding.mediaInfoAuthorContainer.setOnClickListener {
                                 ContextCompat.startActivity(
                                     requireActivity(),
