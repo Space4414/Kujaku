@@ -468,6 +468,28 @@ class ExploreSourceActivity : AppCompatActivity() {
             media.selected = selected
             PrefManager.setCustomVal("Selected-$mediaId", selected)
             sources.saveResponse(sourceIndex, mediaId, result)
+            val sourceKey = intent.getStringExtra(EXTRA_SOURCE_NAME).orEmpty()
+            val favicon = sourceFaviconUrl ?: runCatching { parser.getFaviconUrl() }.getOrNull()
+            KotatsuContinueReading.remember(
+                this@ExploreSourceActivity,
+                KotatsuContinueEntry(
+                    mediaId = mediaId,
+                    sourceKey = sourceKey,
+                    parserName = parser.name,
+                    sourceTitle = parser.displayName,
+                    title = result.name,
+                    cover = result.sManga?.thumbnail_url,
+                    description = metadata?.description ?: result.sManga?.description,
+                    genres = genres.distinct(),
+                    alternativeTitles = metadata?.alternativeTitles.orEmpty(),
+                    author = authors.joinToString(", ").takeIf { it.isNotBlank() },
+                    status = metadata?.status,
+                    rating = metadata?.rating?.let { (it * 100).toInt() },
+                    chapterCount = metadata?.chapterCount,
+                    sourceIcon = favicon,
+                    isAdult = parser.isNSFW,
+                ),
+            )
             startActivity(
                 Intent(this@ExploreSourceActivity, MediaDetailsActivity::class.java)
                     .putExtra("media", media)
