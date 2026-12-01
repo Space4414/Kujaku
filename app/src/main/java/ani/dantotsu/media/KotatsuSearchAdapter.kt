@@ -104,8 +104,10 @@ class KotatsuSearchAdapter(
         val knownChapterCount = manga.total ?: chapterCounts[manga.link]
         binding.itemCompactTotal.text = " | ${knownChapterCount ?: "~"}"
         binding.itemCompactProgressContainer.isVisible = true
-        holder.metadataJob?.cancel()
-        holder.boundLink = manga.link
+        if (holder.boundLink != manga.link) {
+            holder.metadataJob?.cancel()
+            holder.boundLink = manga.link
+        }
         if (knownChapterCount == null && chapterCountRequests.add(manga.link)) {
             holder.metadataJob = activity.lifecycleScope.launch {
                 val count = try {
