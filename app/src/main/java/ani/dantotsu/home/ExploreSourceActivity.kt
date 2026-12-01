@@ -61,6 +61,9 @@ class ExploreSourceActivity : AppCompatActivity() {
     private lateinit var sortButton: TextView
     private lateinit var filterButton: TextView
     private var sourceFaviconUrl: String? = null
+    private lateinit var discoveryRoot: LinearLayout
+    private lateinit var browseRoot: LinearLayout
+    private lateinit var sourcePageAdapter: KotatsuMangaPageAdapter
 
     private var filterOptions = MangaListFilterOptions()
     private var selectedSort: SortOrder = SortOrder.UPDATED
@@ -86,7 +89,7 @@ class ExploreSourceActivity : AppCompatActivity() {
         selectedSort = parser.availableSortOrders.firstOrNull { it == SortOrder.UPDATED }
             ?: parser.availableSortOrders.first()
 
-        val root = LinearLayout(this).apply {
+        browseRoot = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(12))
             setBackgroundColor(color(com.google.android.material.R.attr.colorSurface))
@@ -97,44 +100,34 @@ class ExploreSourceActivity : AppCompatActivity() {
             imageTintList = android.content.res.ColorStateList.valueOf(color(com.google.android.material.R.attr.colorOnBackground))
             contentDescription = getString(R.string.navigate_back)
             setPadding(dp(8), dp(8), dp(16), dp(8))
-            setOnClickListener { finish() }
+            setOnClickListener { showDiscoveryScreen() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         toolbar.addView(TextView(this).apply {
-            text = source.title
-            textSize = 21f
-            setTypeface(typeface, Typeface.BOLD)
+            text = source.title; textSize = 21f; setTypeface(typeface, Typeface.BOLD)
             setTextColor(color(com.google.android.material.R.attr.colorOnBackground))
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        root.addView(toolbar)
-        root.addView(TextView(this).apply {
+        browseRoot.addView(toolbar)
+        browseRoot.addView(TextView(this).apply {
             text = getString(R.string.explore_source_hint, source.locale.ifBlank { "Multi-language" })
-            textSize = 13f
-            setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
+            textSize = 13f; setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
             setPadding(0, dp(2), 0, dp(14))
         })
-
         val searchRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = rounded(color(com.google.android.material.R.attr.colorSurface), dp(22))
             setPadding(dp(16), 0, dp(12), 0)
         }
         searchInput = EditText(this).apply {
-            hint = getString(R.string.explore_search_hint, source.title)
-            maxLines = 1
+            hint = getString(R.string.explore_search_hint, source.title); maxLines = 1
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
             setHintTextColor(color(com.google.android.material.R.attr.colorOnSurface))
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            textSize = 15f
+            setBackgroundColor(android.graphics.Color.TRANSPARENT); textSize = 15f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f)
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                    activeQuery = searchInput.text.toString().trim()
-                    loadPage(reset = true)
-                    true
+                    activeQuery = searchInput.text.toString().trim(); loadPage(reset = true); true
                 } else false
             }
         }
@@ -143,18 +136,12 @@ class ExploreSourceActivity : AppCompatActivity() {
         searchRow.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_round_search_24)
             imageTintList = android.content.res.ColorStateList.valueOf(color(com.google.android.material.R.attr.colorPrimary))
-            contentDescription = getString(R.string.search)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            setOnClickListener {
-                activeQuery = searchInput.text.toString().trim()
-                loadPage(reset = true)
-            }
+            contentDescription = getString(R.string.search); setPadding(dp(8), dp(8), dp(8), dp(8))
+            setOnClickListener { activeQuery = searchInput.text.toString().trim(); loadPage(reset = true) }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
-        root.addView(searchRow)
-
+        browseRoot.addView(searchRow)
         val actions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(10), 0, dp(4))
         }
         sortButton = actionText("↕  " + sortLabel(selectedSort)).apply {
@@ -165,18 +152,14 @@ class ExploreSourceActivity : AppCompatActivity() {
             setOnClickListener { showFilterDialog() }
             layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(6) }
         }
-        actions.addView(sortButton)
-        actions.addView(filterButton)
-        root.addView(actions)
-
+        actions.addView(sortButton); actions.addView(filterButton); browseRoot.addView(actions)
         val content = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
         val list = RecyclerView(this).apply {
             layoutManager = GridLayoutManager(this@ExploreSourceActivity, 3)
             overScrollMode = RecyclerView.OVER_SCROLL_NEVER
-            setPadding(0, dp(8), 0, dp(90))
-            clipToPadding = false
+            setPadding(0, dp(8), 0, dp(90)); clipToPadding = false
         }
         resultsAdapter = ResultsAdapter { openManga(it) }
         list.adapter = resultsAdapter
@@ -192,25 +175,107 @@ class ExploreSourceActivity : AppCompatActivity() {
         progress = ProgressBar(this).apply { visibility = android.view.View.GONE }
         content.addView(progress, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER))
         message = TextView(this).apply {
-            text = getString(R.string.explore_search_prompt)
-            textSize = 14f
-            gravity = Gravity.CENTER
+            text = getString(R.string.explore_search_prompt); textSize = 14f; gravity = Gravity.CENTER
             setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
             setPadding(dp(24), dp(24), dp(24), dp(24))
         }
         content.addView(message, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        root.addView(content)
-        setContentView(root)
+        browseRoot.addView(content)
 
+        discoveryRoot = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(color(com.google.android.material.R.attr.colorSurface))
+        }
+        val discoveryToolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        discoveryToolbar.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_round_arrow_back_ios_new_24)
+            imageTintList = android.content.res.ColorStateList.valueOf(color(com.google.android.material.R.attr.colorOnBackground))
+            contentDescription = getString(R.string.navigate_back); setPadding(dp(8), dp(8), dp(16), dp(8))
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        discoveryToolbar.addView(TextView(this).apply {
+            text = source.title; textSize = 20f; setTypeface(typeface, Typeface.BOLD)
+            setTextColor(color(com.google.android.material.R.attr.colorOnBackground))
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        discoveryToolbar.addView(TextView(this).apply {
+            text = getString(R.string.explore_browse_all); textSize = 13f
+            setTypeface(typeface, Typeface.BOLD); setTextColor(color(com.google.android.material.R.attr.colorPrimary))
+            setPadding(dp(12), dp(10), dp(4), dp(10)); setOnClickListener { showBrowseScreen() }
+        })
+        discoveryRoot.addView(discoveryToolbar)
+        val discoveryList = RecyclerView(this).apply {
+            layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@ExploreSourceActivity)
+            overScrollMode = RecyclerView.OVER_SCROLL_NEVER; clipToPadding = false
+            setPadding(0, 0, 0, dp(24))
+        }
+        sourcePageAdapter = KotatsuMangaPageAdapter(
+            activity = this, parser = parser, sourceKey = sourceName, faviconUrl = null,
+            onSearch = { showBrowseScreen(); searchInput.requestFocus() },
+            onSort = { order -> selectedSort = order; refreshSortLabel(); showBrowseScreen() },
+            onFilters = { showBrowseScreen(); showFilterDialog() },
+        )
+        discoveryList.adapter = sourcePageAdapter
+        discoveryRoot.addView(discoveryList, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        val screens = FrameLayout(this)
+        screens.addView(discoveryRoot, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        screens.addView(browseRoot, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        browseRoot.isVisible = false
+        setContentView(screens)
         loadFilterOptions()
-        loadPage(reset = true)
         lifecycleScope.launch {
             sourceFaviconUrl = runCatching { parser.getFaviconUrl() }.getOrNull()
-            resultsAdapter.setSourceFavicon(sourceFaviconUrl)
+            sourcePageAdapter.setFavicon(sourceFaviconUrl)
+            loadSourceHome()
+            if (activeQuery.isNotBlank() || pendingOpenLink != null) {
+                showBrowseScreen()
+                loadPage(reset = true)
+            }
         }
+    }
+
+    private fun showDiscoveryScreen() {
+        discoveryRoot.isVisible = true
+        browseRoot.isVisible = false
+    }
+
+    private fun showBrowseScreen() {
+        discoveryRoot.isVisible = false
+        browseRoot.isVisible = true
+        if (results.isEmpty()) loadPage(reset = true)
+    }
+
+    private suspend fun loadSourceHome() {
+        val available = parser.availableSortOrders
+        val popularSort = available.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }
+        val latestSort = SortOrder.UPDATED.takeIf { it in available }
+        val addedSort = available.firstOrNull { it == SortOrder.ADDED || it == SortOrder.NEWEST }
+        val ratedSort = SortOrder.RATING.takeIf { it in available }
+        val featuredSort = popularSort ?: latestSort ?: available.first()
+        val sorts = listOfNotNull(featuredSort, popularSort, latestSort, addedSort, ratedSort).distinct()
+        val pages = linkedMapOf<SortOrder, List<ShowResponse>>()
+        sorts.forEach { sort ->
+            pages[sort] = runCatching { parser.getList(0, sort, MangaListFilter.EMPTY) }
+                .getOrElse { ani.dantotsu.util.Logger.log(it); emptyList() }
+        }
+        sourcePageAdapter.submit(
+            featuredItems = pages[featuredSort].orEmpty(),
+            popularItems = popularSort?.let { pages[it].orEmpty() }.orEmpty(),
+            latestItems = latestSort?.let { pages[it].orEmpty() }.orEmpty(),
+            recentlyAddedItems = addedSort?.let { pages[it].orEmpty() }.orEmpty(),
+            highestRatedItems = ratedSort?.let { pages[it].orEmpty() }.orEmpty(),
+        )
     }
 
     private fun loadFilterOptions() {
