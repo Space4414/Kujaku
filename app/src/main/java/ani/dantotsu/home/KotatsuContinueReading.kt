@@ -1,0 +1,165 @@
+package ani.dantotsu.home
+
+import android.content.Context
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import androidx.recyclerview.widget.RecyclerView
+import ani.dantotsu.R
+import ani.dantotsu.databinding.ItemMediaCompactBinding
+import ani.dantotsu.loadImage
+import com.bumptech.glide.Glide
+import com.google.android.material.card.MaterialCardView
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import androidx.core.content.ContextCompat
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+
+/** A source manga and its last native-reader position. */
+data class KotatsuContinueEntry(
+    val mediaId: Int,
+    val sourceKey: String,
+    val parserName: String,
+    val sourceTitle: String,
+    val title: String,
+    val cover: String?,
+    val description: String?,
+    val genres: List<String>,
+    val alternativeTitles: List<String>,
+    val author: String?,
+    val status: String?,
+    val rating: Int?,
+    val chapterCount: Int?,
+    val sourceIcon: String?,
+    val isAdult: Boolean,
+    val chapterLink: String? = null,
+    val chapterNumber: String? = null,
+    val chapterTitle: String? = null,
+    val page: Long = 1L,
+    val totalPages: Long = 0L,
+    val lastOpened: Long = System.currentTimeMillis(),
+)
+
+object KotatsuContinueReading {
+    private const val PREFS = "kotatsu_continue_reading"
+    private const val KEY_ENTRIES = "entries"
+    private val gson = Gson()
+    private val listType = object : TypeToken<List<KotatsuContinueEntry>>() {}.type
+
+    fun get(context: Context): List<KotatsuContinueEntry> =
+        runCatching {
+            gson.fromJson<List<KotatsuContinueEntry>>(
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getString(KEY_ENTRIES, null),
+                listType,
+            ).orEmpty()
+        }.getOrDefault(emptyList()).sortedByDescending { it.lastOpened }
+
+    fun remember(context: Context, entry: KotatsuContinueEntry) {
+        val entries = get(context).filterNot { it.mediaId == entry.mediaId }
+        save(context, (listOf(entry) + entries).take(30))
+    }
+
+    fun updateProgress(
+        context: Context,
+        mediaId: Int,
+        chapterLink: String,
+        chapterNumber: String,
+        chapterTitle: String?,
+        page: Long,
+        totalPages: Long,
+    ) {
+        val entries = get(context)
+        val index = entries.indexOfFirst { it.mediaId == mediaId }
+        if (index < 0) return
+        val updated = entries.toMutableList()
+        updated[index] = updated[index].copy(
+            chapterLink = chapterLink,
+            chapterNumber = chapterNumber,
+            chapterTitle = chapterTitle,
+            page = page.coerceAtLeast(1L),
+            totalPages = totalPages.coerceAtLeast(0L),
+            lastOpened = System.currentTimeMillis(),
+        )
+        save(context, updated.sortedByDescending { it.lastOpened })
+    }
+
+    private fun save(context: Context, entries: List<KotatsuContinueEntry>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_ENTRIES, gson.toJson(entries))
+            .apply()
+    }
+}
+
+class KotatsuContinueAdapter(
+    private val onClick: (KotatsuContinueEntry) -> Unit,
+) : RecyclerView.Adapter<KotatsuContinueAdapter.Holder>() {
+    private val items = mutableListOf<KotatsuContinueEntry>()
+
+    fun submit(entries: List<KotatsuContinueEntry>) {
+        items.clear()
+        items.addAll(entries)
+        notifyDataSetChanged()
+    }
+
+    override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): Holder {
+        val binding = ItemMediaCompactBinding.inflate(
+            android.view.LayoutInflater.from(parent.context), parent, false
+        )
+        val badge = ImageView(parent.context).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                (26 * parent.resources.displayMetrics.density).toInt(),
+                (26 * parent.resources.displayMetrics.density).toInt(),
+                Gravity.TOP or Gravity.START,
+            ).apply {
+                val margin = (6 * parent.resources.displayMetrics.density).toInt()
+                setMargins(margin, margin, 0, 0)
+            }
+            val value = TypedValue()
+            parent.context.theme.resolveAttribute(com.google.android.material.R.attr.colorSurface, value, true)
+            val backgroundColor = if (value.resourceId != 0) ContextCompat.getColor(parent.context, value.resourceId) else value.data
+            background = GradientDrawable().apply {
+                setColor(backgroundColor)
+                cornerRadius = 8 * parent.resources.displayMetrics.density
+            }
+            setPadding(4, 4, 4, 4)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            elevation = 10 * parent.resources.displayMetrics.density
+            contentDescription = parent.context.getString(R.string.explore_source_badge_description)
+        }
+        binding.itemCompactCard.addView(badge)
+        return Holder(binding, badge)
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val entry = items[position]
+        holder.binding.itemCompactImage.loadImage(entry.cover)
+        holder.binding.itemCompactTitle.text = entry.title
+        holder.binding.itemCompactScoreBG.visibility = View.GONE
+        holder.binding.itemCompactOngoing.visibility = View.GONE
+        holder.binding.itemCompactType.visibility = View.GONE
+        holder.binding.itemCompactProgressContainer.visibility = View.GONE
+        if (entry.sourceIcon.isNullOrBlank()) {
+            Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
+            holder.sourceBadge.setImageResource(R.drawable.ic_round_book_24)
+        } else {
+            Glide.with(holder.sourceBadge).load(entry.sourceIcon).centerInside().into(holder.sourceBadge)
+        }
+        holder.binding.root.setOnClickListener { onClick(entry) }
+    }
+
+    override fun onViewRecycled(holder: Holder) {
+        Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
+        super.onViewRecycled(holder)
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    class Holder(
+        val binding: ItemMediaCompactBinding,
+        val sourceBadge: ImageView,
+    ) : RecyclerView.ViewHolder(binding.root)
+}
