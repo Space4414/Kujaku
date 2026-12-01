@@ -23,6 +23,7 @@
     <string name="anime">Anime</string>
     <string name="browse_anime">Browse Anime</string>
     <string name="manga">Manga</string>
+    <string name="navigate_back">Back</string>
     <string name="explore">Explore</string>
     <string name="explore_subtitle">Discover manga beyond AniList</string>
     <string name="explore_enabled_sources">Enabled sources</string>
