@@ -54,6 +54,8 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
         loaderContext.httpClient.newBuilder().addInterceptor(kotatsuParser).build()
     }
 
+    /** Human-readable source label used by Kujaku source selectors. */
+    val displayName: String = kotatsuSource.title
     override val name: String = "Kotatsu: " + kotatsuSource.title + " (" + kotatsuSource.locale.ifBlank { "multi" } + ")"
     override val saveName: String = "Kotatsu_" + kotatsuSource.name
     override val hostUrl: String get() = kotatsuParser.domain
