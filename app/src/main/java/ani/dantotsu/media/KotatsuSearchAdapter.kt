@@ -1,0 +1,130 @@
+package ani.dantotsu.media
+
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.view.isVisible
+import androidx.recyclerview.widget.RecyclerView
+import ani.dantotsu.R
+import ani.dantotsu.databinding.ItemMediaCompactBinding
+import ani.dantotsu.loadImage
+import com.bumptech.glide.Glide
+import eu.kanade.tachiyomi.source.model.SManga
+import ani.dantotsu.parsers.ShowResponse
+
+/** One manga result discovered from an enabled Kotatsu source. */
+data class KotatsuSearchResult(
+    val sourceName: String,
+    val sourceTitle: String,
+    val faviconUrl: String?,
+    val response: ShowResponse,
+)
+
+/** Native Kujaku card presentation for manga found outside AniList. */
+class KotatsuSearchAdapter(
+    private val onClick: (KotatsuSearchResult) -> Unit,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private val items = mutableListOf<KotatsuSearchResult>()
+
+    fun submit(results: List<KotatsuSearchResult>) {
+        items.clear()
+        items.addAll(results)
+        notifyDataSetChanged()
+    }
+
+    fun clear() = submit(emptyList())
+
+    override fun getItemCount(): Int = if (items.isEmpty()) 0 else items.size + 1
+    override fun getItemViewType(position: Int): Int = if (position == 0) TYPE_HEADER else TYPE_MANGA
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val context = parent.context
+        if (viewType == TYPE_HEADER) {
+            val header = TextView(context).apply {
+                text = context.getString(R.string.explore_other_sources)
+                textSize = 18f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(resolveColor(context, com.google.android.material.R.attr.colorOnBackground))
+                setPadding(dp(context, 4), dp(context, 16), dp(context, 4), dp(context, 8))
+            }
+            return HeaderHolder(header)
+        }
+
+        val binding = ItemMediaCompactBinding.inflate(
+            android.view.LayoutInflater.from(context),
+            parent,
+            false,
+        )
+        val badge = ImageView(context).apply {
+            layoutParams = FrameLayout.LayoutParams(dp(context, 26), dp(context, 26), Gravity.TOP or Gravity.START).apply {
+                setMargins(dp(context, 6), dp(context, 6), 0, 0)
+            }
+            background = GradientDrawable().apply {
+                setColor(resolveColor(context, com.google.android.material.R.attr.colorSurface))
+                cornerRadius = dp(context, 9).toFloat()
+            }
+            setPadding(dp(context, 4), dp(context, 4), dp(context, 4), dp(context, 4))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            elevation = dp(context, 10).toFloat()
+            contentDescription = context.getString(R.string.explore_source_badge_description)
+        }
+        binding.itemCompactCard.addView(badge)
+        return MangaHolder(binding, badge)
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (holder is HeaderHolder) return
+        holder as MangaHolder
+        val item = items[position - 1]
+        val binding = holder.binding
+        val manga = item.response
+        binding.itemCompactImage.loadImage(manga.sManga?.thumbnail_url)
+        binding.itemCompactTitle.text = manga.name
+        binding.itemCompactScoreBG.isVisible = false
+        binding.itemCompactOngoing.isVisible = manga.sManga?.status == SManga.ONGOING
+        binding.itemCompactType.isVisible = false
+        binding.itemCompactUserProgress.text = "~"
+        binding.itemCompactTotal.text = " | ${manga.total ?: "~"}"
+        binding.itemCompactProgressContainer.isVisible = true
+
+        Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
+        if (!item.faviconUrl.isNullOrBlank()) {
+            holder.sourceBadge.setImageTintList(null)
+            Glide.with(holder.sourceBadge).load(item.faviconUrl).centerInside().into(holder.sourceBadge)
+        } else {
+            holder.sourceBadge.setImageResource(R.drawable.ic_round_book_24)
+            holder.sourceBadge.imageTintList = android.content.res.ColorStateList.valueOf(
+                resolveColor(holder.sourceBadge.context, com.google.android.material.R.attr.colorPrimary),
+            )
+        }
+        binding.root.setOnClickListener { onClick(item) }
+    }
+
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        if (holder is MangaHolder) Glide.with(holder.sourceBadge).clear(holder.sourceBadge)
+        super.onViewRecycled(holder)
+    }
+
+    private class HeaderHolder(view: View) : RecyclerView.ViewHolder(view)
+    private class MangaHolder(
+        val binding: ItemMediaCompactBinding,
+        val sourceBadge: ImageView,
+    ) : RecyclerView.ViewHolder(binding.root)
+
+    private companion object {
+        const val TYPE_HEADER = 0
+        const val TYPE_MANGA = 1
+        fun dp(context: android.content.Context, value: Int) =
+            (value * context.resources.displayMetrics.density).toInt()
+        fun resolveColor(context: android.content.Context, attribute: Int): Int {
+            val value = android.util.TypedValue()
+            context.theme.resolveAttribute(attribute, value, true)
+            return if (value.resourceId != 0) androidx.core.content.ContextCompat.getColor(context, value.resourceId) else value.data
+        }
+    }
+}
