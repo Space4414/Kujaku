@@ -23,6 +23,17 @@
     <string name="anime">Anime</string>
     <string name="browse_anime">Browse Anime</string>
     <string name="manga">Manga</string>
+    <string name="explore">Explore</string>
+    <string name="explore_subtitle">Discover manga beyond AniList</string>
+    <string name="explore_enabled_sources">Enabled sources</string>
+    <string name="explore_manage">Manage</string>
+    <string name="explore_empty_sources">No Kotatsu sources enabled yet. Use Manage to choose the sources you want to explore.</string>
+    <string name="explore_source_hint">%1$s source · Search its manga catalogue</string>
+    <string name="explore_search_hint">Search %1$s</string>
+    <string name="explore_search_prompt">Search this source to discover manga.</string>
+    <string name="explore_no_results">No manga found. Try another title.</string>
+    <string name="explore_results_count">Found %1$d manga</string>
+    <string name="explore_source_unavailable">This source is no longer enabled. Return to Explore and refresh your sources.</string>
     <string name="browse_manga">Browse Manga</string>
     <string name="novels">Novels</string>
     <string name="info">Info</string>
