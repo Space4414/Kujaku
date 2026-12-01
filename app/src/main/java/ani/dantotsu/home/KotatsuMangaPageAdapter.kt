@@ -153,8 +153,8 @@ class KotatsuMangaPageAdapter(
     }
 
     private fun toMedia(items: List<ShowResponse>): List<Media> {
-        val sources = if (parser.isNSFW) HMangaSources else MangaSources
         MangaSources.refreshKotatsuSources()
+        val sources = if (parser.isNSFW) HMangaSources else MangaSources
         val sourceIndex = sources.names.indexOf(parser.displayName)
         if (sourceIndex < 0) return emptyList()
         return items.distinctBy { it.link }.map { result ->
