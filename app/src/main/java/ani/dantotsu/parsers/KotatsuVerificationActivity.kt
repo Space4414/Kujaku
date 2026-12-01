@@ -2,9 +2,11 @@ package ani.dantotsu.parsers
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Build
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebChromeClient
 import android.widget.Button
 import android.widget.LinearLayout
 import ani.dantotsu.defaultHeaders
@@ -12,6 +14,7 @@ import java.util.concurrent.atomic.AtomicReference
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import eu.kanade.tachiyomi.network.NetworkHelper
+import ani.dantotsu.themes.ThemeManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -21,29 +24,37 @@ class KotatsuVerificationActivity : Activity() {
     private var completed = false
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        ThemeManager(this).applyTheme()
         val url = intent.getStringExtra("url")
         if (url == null || !url.startsWith("https://")) {
             finish()
             return
         }
+        val cookieManager = CookieManager.getInstance().apply { setAcceptCookie(true) }
         val web = WebView(this)
         web.settings.userAgentString = defaultHeaders["User-Agent"] ?: web.settings.userAgentString
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.settings.javaScriptCanOpenWindowsAutomatically = true
         web.webViewClient = WebViewClient()
+        web.webChromeClient = WebChromeClient()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            CookieManager.setAcceptThirdPartyCookies(web, true)
+        }
+        val target = url.toHttpUrl()
+        Injekt.get<NetworkHelper>().cookieJar.loadForRequest(target).forEach {
+            cookieManager.setCookie(url, it.toString())
+        }
+        cookieManager.flush()
         val done = Button(this).apply {
-            text = "Verification complete"
+            text = "Continue"
             setOnClickListener {
-                val manager = CookieManager.getInstance()
-                manager.flush()
-                val target = url.toHttpUrl()
-                val cookies = manager.getCookie(url).orEmpty().split(";")
+                cookieManager.flush()
+                val cookies = cookieManager.getCookie(url).orEmpty().split(";")
                     .mapNotNull { Cookie.parse(target, it.trim()) }
-                if (cookies.none { it.name == "cf_clearance" }) {
-                    text = "Complete Cloudflare verification first"
-                    return@setOnClickListener
+                if (cookies.isNotEmpty()) {
+                    Injekt.get<NetworkHelper>().cookieJar.saveFromResponse(target, cookies)
                 }
-                Injekt.get<NetworkHelper>().cookieJar.saveFromResponse(target, cookies)
                 completed = true
                 finish()
             }
