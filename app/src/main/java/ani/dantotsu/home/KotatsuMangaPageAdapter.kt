@@ -4,7 +4,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
-import android.view.ViewGroup
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -45,6 +44,8 @@ class KotatsuMangaPageAdapter(
     private val onSourcePicker: () -> Unit,
 ) : RecyclerView.Adapter<KotatsuMangaPageAdapter.PageHolder>() {
     private val handler = Handler(Looper.getMainLooper())
+    private val performanceMode: Boolean
+        get() = PrefManager.getVal(PrefName.KotatsuDiscoveryPerformanceMode)
     private var featured: List<Media> = emptyList()
     private val sections = linkedMapOf<String, List<Media>>()
     private var pageCallback: ViewPager2.OnPageChangeCallback? = null
@@ -94,17 +95,17 @@ class KotatsuMangaPageAdapter(
             trending.trendingViewPager.adapter = MediaAdaptor(
                 if (PrefManager.getVal(PrefName.SmallView)) 3 else 2,
                 banners, activity, viewPager = trending.trendingViewPager,
-                sourceIconUrl = faviconUrl, animateItems = Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
+                sourceIconUrl = faviconUrl, animateItems = !performanceMode && Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
             )
-            trending.trendingViewPager.offscreenPageLimit = if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1) 1 else 3
+            trending.trendingViewPager.offscreenPageLimit = if (performanceMode || Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1) 1 else 3
             trending.trendingViewPager.getChildAt(0).overScrollMode = RecyclerView.OVER_SCROLL_NEVER
-            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1) trending.trendingViewPager.setPageTransformer(MediaPageTransformer()) else trending.trendingViewPager.setPageTransformer(null)
+            if (!performanceMode && Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1) trending.trendingViewPager.setPageTransformer(MediaPageTransformer()) else trending.trendingViewPager.setPageTransformer(null)
             pageCallback?.let { trending.trendingViewPager.unregisterOnPageChangeCallback(it) }
             pageCallback = object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
                     super.onPageSelected(position)
                     autoAdvance?.let(handler::removeCallbacks)
-                    if (PrefManager.getVal(PrefName.TrendingScroller) && banners.size > 1) {
+                    if (!performanceMode && PrefManager.getVal(PrefName.TrendingScroller) && banners.size > 1) {
                         autoAdvance = Runnable {
                             if (boundTrending === trending && trending.trendingViewPager.adapter != null) {
                                 trending.trendingViewPager.currentItem =
@@ -134,7 +135,7 @@ class KotatsuMangaPageAdapter(
         if (!visible) return
         (title as? android.widget.TextView)?.text = key
         recycler.layoutManager = LinearLayoutManager(activity, LinearLayoutManager.HORIZONTAL, false)
-        recycler.adapter = MediaAdaptor(0, items.toMutableList(), activity, sourceIconUrl = faviconUrl, animateItems = Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1)
+        recycler.adapter = MediaAdaptor(0, items.toMutableList(), activity, sourceIconUrl = faviconUrl, animateItems = !performanceMode && Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1)
         more.setOnClickListener { onSort(sortFor(key)) }
     }
 

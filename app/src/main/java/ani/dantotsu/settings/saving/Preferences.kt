@@ -88,6 +88,7 @@ enum class PrefName(val data: Pref) {
     LayoutAnimations(Pref(Location.UI, Boolean::class, true)),
     TrendingScroller(Pref(Location.UI, Boolean::class, true)),
     KotatsuDiscoveryLayout(Pref(Location.UI, Boolean::class, true)),
+    KotatsuDiscoveryPerformanceMode(Pref(Location.UI, Boolean::class, true)),
     AnimationSpeed(Pref(Location.UI, Float::class, 1f)),
     ListGrid(Pref(Location.UI, Boolean::class, true)),
     PopularMangaList(Pref(Location.UI, Boolean::class, true)),

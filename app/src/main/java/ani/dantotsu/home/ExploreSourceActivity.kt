@@ -239,7 +239,7 @@ class ExploreSourceActivity : AppCompatActivity() {
         screens.addView(browseRoot, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        val useDiscoveryLayout = PrefManager.getVal(PrefName.KotatsuDiscoveryLayout)
+        val useDiscoveryLayout: Boolean = PrefManager.getVal(PrefName.KotatsuDiscoveryLayout)
         discoveryRoot.isVisible = useDiscoveryLayout
         browseRoot.isVisible = !useDiscoveryLayout
         setContentView(screens)

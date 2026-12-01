@@ -994,6 +994,8 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="kotatsu_search_hint">Search by source name or language code (e.g. en)</string>
     <string name="kotatsu_discovery_layout">Manga-style Kotatsu discovery</string>
     <string name="kotatsu_discovery_layout_desc">Use Kujaku’s featured banner and manga carousels for Kotatsu sources. Turn off to use the classic source browser.</string>
+    <string name="kotatsu_discovery_performance_mode">Kotatsu discovery performance mode</string>
+    <string name="kotatsu_discovery_performance_mode_desc">Reduce animations, automatic banner switching and preloaded pages for smoother browsing on older devices. Turn off for the full animated experience.</string>
     <string name="purge_manga_downloads_desc">Delete all downloaded Manga</string>
     <string name="purge_novel_downloads_desc">Delete all downloaded Novels</string>
     <string name="include_list_desc">Include list items in Manga explore page</string>
