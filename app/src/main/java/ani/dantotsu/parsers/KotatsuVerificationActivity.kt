@@ -48,7 +48,7 @@ class KotatsuVerificationActivity : Activity() {
         }
         web.webChromeClient = WebChromeClient()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            CookieManager.setAcceptThirdPartyCookies(web, true)
+            cookieManager.setAcceptThirdPartyCookies(web, true)
         }
         val target = url.toHttpUrl()
         Injekt.get<NetworkHelper>().cookieJar.loadForRequest(target).forEach {
