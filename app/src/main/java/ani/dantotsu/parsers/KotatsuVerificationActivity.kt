@@ -26,7 +26,7 @@ class KotatsuVerificationActivity : Activity() {
         super.onCreate(state)
         ThemeManager(this).applyTheme()
         val url = intent.getStringExtra("url")
-        if (url == null || !url.startsWith("https://")) {
+        if (url == null || !(url.startsWith("https://", true) || url.startsWith("http://", true))) {
             finish()
             return
         }
