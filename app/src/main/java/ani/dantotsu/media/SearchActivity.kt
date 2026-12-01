@@ -1,6 +1,7 @@
 package ani.dantotsu.media
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
 import android.view.View
@@ -23,6 +24,9 @@ import ani.dantotsu.connections.anilist.StudioSearchResults
 import ani.dantotsu.connections.anilist.UserSearchResults
 import ani.dantotsu.databinding.ActivitySearchBinding
 import ani.dantotsu.initActivity
+import ani.dantotsu.home.ExploreSourceActivity
+import ani.dantotsu.parsers.KotatsuMangaParser
+import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.navBarHeight
 import ani.dantotsu.profile.UsersAdapter
 import ani.dantotsu.px
@@ -30,8 +34,14 @@ import ani.dantotsu.settings.saving.PrefManager
 import ani.dantotsu.settings.saving.PrefName
 import ani.dantotsu.statusBarHeight
 import ani.dantotsu.themes.ThemeManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.util.Timer
 import java.util.TimerTask
 
@@ -45,6 +55,8 @@ class SearchActivity : AppCompatActivity() {
     private var screenWidth: Float = 0f
 
     private lateinit var mediaAdaptor: MediaAdaptor
+    private lateinit var kotatsuSearchAdapter: KotatsuSearchAdapter
+    private var kotatsuSearchJob: Job? = null
     private lateinit var characterAdaptor: CharacterAdapter
     private lateinit var studioAdaptor: StudioAdapter
     private lateinit var staffAdaptor: AuthorAdapter
@@ -187,6 +199,14 @@ class SearchActivity : AppCompatActivity() {
         } else {
             SupportingSearchAdapter(this, searchType)
         }
+        kotatsuSearchAdapter = KotatsuSearchAdapter { result ->
+            startActivity(
+                Intent(this, ExploreSourceActivity::class.java)
+                    .putExtra(ExploreSourceActivity.EXTRA_SOURCE_NAME, result.sourceName)
+                    .putExtra(ExploreSourceActivity.EXTRA_QUERY, aniMangaResult.search.orEmpty())
+                    .putExtra(ExploreSourceActivity.EXTRA_OPEN_LINK, result.response.link),
+            )
+        }
 
         val gridSize = (screenWidth / 120f).toInt()
         val gridLayoutManager = GridLayoutManager(this, gridSize)
@@ -195,6 +215,8 @@ class SearchActivity : AppCompatActivity() {
                 return when (position) {
                     0 -> gridSize
                     concatAdapter.itemCount - 1 -> gridSize
+                    searchType == SearchType.MANGA && kotatsuSearchAdapter.itemCount > 0 &&
+                        position == 1 + mediaAdaptor.itemCount -> gridSize
                     else -> when (style) {
                         0 -> 1
                         else -> gridSize
@@ -204,8 +226,11 @@ class SearchActivity : AppCompatActivity() {
         }
 
         concatAdapter = when (searchType) {
-            SearchType.ANIME, SearchType.MANGA -> {
+            SearchType.ANIME -> {
                 ConcatAdapter(headerAdaptor, mediaAdaptor, progressAdapter)
+            }
+            SearchType.MANGA -> {
+                ConcatAdapter(headerAdaptor, mediaAdaptor, kotatsuSearchAdapter, progressAdapter)
             }
 
             SearchType.CHARACTER -> {
@@ -368,6 +393,8 @@ class SearchActivity : AppCompatActivity() {
     }
 
     fun emptyMediaAdapter() {
+        kotatsuSearchJob?.cancel()
+        if (this::kotatsuSearchAdapter.isInitialized) kotatsuSearchAdapter.clear()
         searchTimer.cancel()
         searchTimer.purge()
         when (searchType) {
@@ -406,6 +433,8 @@ class SearchActivity : AppCompatActivity() {
     private var loading = false
     fun search() {
         headerAdaptor.setHistoryVisibility(false)
+        kotatsuSearchJob?.cancel()
+        if (this::kotatsuSearchAdapter.isInitialized) kotatsuSearchAdapter.clear()
         val size = model.size(searchType)
         model.clearResults(searchType)
         binding.searchRecyclerView.post {
@@ -447,6 +476,55 @@ class SearchActivity : AppCompatActivity() {
         }
         searchTimer = Timer()
         searchTimer.schedule(timerTask, 500)
+        if (searchType == SearchType.MANGA) {
+            aniMangaResult.search?.trim()?.takeIf { it.isNotBlank() }?.let(::searchKotatsuSources)
+        }
+    }
+
+    private fun searchKotatsuSources(query: String) {
+        kotatsuSearchJob?.cancel()
+        kotatsuSearchAdapter.clear()
+        val enabled = KotatsuSources.enabledNames().toSet()
+        val sources = KotatsuSources.all.filter { it.name in enabled }
+        if (sources.isEmpty()) return
+
+        kotatsuSearchJob = lifecycleScope.launch {
+            val semaphore = Semaphore(4)
+            val matches = sources.map { source ->
+                async(Dispatchers.IO) {
+                    semaphore.withPermit {
+                        val parser = KotatsuMangaParser(source)
+                        if (parser.isNSFW && (!Anilist.adult || !aniMangaResult.isAdult)) {
+                            emptyList()
+                        } else {
+                            val results = try {
+                                parser.search(query)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                ani.dantotsu.util.Logger.log(error)
+                                emptyList()
+                            }
+                            if (results.isEmpty()) {
+                                emptyList()
+                            } else {
+                                val favicon = try {
+                                    parser.getFaviconUrl()
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    null
+                                }
+                                results.take(8).map { result ->
+                                    KotatsuSearchResult(source.name, source.title, favicon, result)
+                                }
+                            }
+                        }
+                    }
+                }
+            }.awaitAll().flatten()
+            if (aniMangaResult.search?.trim() == query) kotatsuSearchAdapter.submit(matches)
+        }
     }
 
     @SuppressLint("NotifyDataSetChanged")
@@ -458,6 +536,12 @@ class SearchActivity : AppCompatActivity() {
     }
 
     var state: Parcelable? = null
+    override fun onDestroy() {
+        kotatsuSearchJob?.cancel()
+        searchTimer.cancel()
+        super.onDestroy()
+    }
+
     override fun onPause() {
         if (this::headerAdaptor.isInitialized) {
             headerAdaptor.addHistory()
