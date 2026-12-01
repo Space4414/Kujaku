@@ -29,6 +29,7 @@
     <string name="explore_enabled_sources">Enabled sources</string>
     <string name="explore_other_sources">Other sources</string>
     <string name="explore_manage">Manage</string>
+    <string name="explore_browse_all">Browse all</string>
     <string name="explore_empty_sources">No Kotatsu sources enabled yet. Use Manage to choose the sources you want to explore.</string>
     <string name="explore_source_hint">%1$s source · Search its manga catalogue</string>
     <string name="explore_search_hint">Search %1$s</string>
