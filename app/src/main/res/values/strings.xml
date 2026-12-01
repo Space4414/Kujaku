@@ -1122,4 +1122,5 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="whats_new_title">What’s New in Kujaku %1$s</string>
     <string name="whats_new_close">Got it</string>
     <string name="explore_source_badge_description">Source favicon</string>
+    <string name="continue_reading_sources">Continue reading from Explore</string>
 </resources>
