@@ -213,9 +213,9 @@ class SearchActivity : AppCompatActivity() {
         val gridLayoutManager = GridLayoutManager(this, gridSize)
         gridLayoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int {
-                return when (position) {
-                    0 -> gridSize
-                    concatAdapter.itemCount - 1 -> gridSize
+                return when {
+                    position == 0 -> gridSize
+                    position == concatAdapter.itemCount - 1 -> gridSize
                     searchType == SearchType.MANGA && kotatsuSearchAdapter.itemCount > 0 &&
                         position == 1 + mediaAdaptor.itemCount -> gridSize
                     else -> when (style) {
