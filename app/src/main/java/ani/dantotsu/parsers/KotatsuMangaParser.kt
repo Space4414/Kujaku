@@ -19,6 +19,7 @@ import org.koitharu.kotatsu.parsers.model.ContentType as KotatsuContentType
 import org.koitharu.kotatsu.parsers.model.Manga as KotatsuManga
 import org.koitharu.kotatsu.parsers.model.MangaChapter as KotatsuChapter
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.MangaListFilterCapabilities
 import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.parsers.model.MangaParserSource
@@ -52,6 +53,9 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
 
     /** Sort orders supported by this individual source. */
     val availableSortOrders: Set<SortOrder> get() = kotatsuParser.availableSortOrders
+
+    /** Filter capabilities declared by this source. */
+    val filterCapabilities: MangaListFilterCapabilities get() = kotatsuParser.filterCapabilities
 
     /** Fetch the filters that this source actually supports. */
     suspend fun getFilterOptions(): MangaListFilterOptions = withContext(Dispatchers.IO) {
