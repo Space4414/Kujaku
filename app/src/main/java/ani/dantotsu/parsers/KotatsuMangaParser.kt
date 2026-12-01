@@ -19,6 +19,8 @@ import org.koitharu.kotatsu.parsers.model.ContentType as KotatsuContentType
 import org.koitharu.kotatsu.parsers.model.Manga as KotatsuManga
 import org.koitharu.kotatsu.parsers.model.MangaChapter as KotatsuChapter
 import org.koitharu.kotatsu.parsers.model.MangaListFilter
+import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
+import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.parsers.model.MangaParserSource
 import org.koitharu.kotatsu.parsers.model.MangaState as KotatsuState
 import org.koitharu.kotatsu.parsers.model.MangaTag as KotatsuTag
@@ -48,20 +50,35 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
         ?.let { Locale.forLanguageTag(it).displayLanguage }
         ?: "Multiple"
 
-    override suspend fun search(query: String): List<ShowResponse> = try {
-        withContext(Dispatchers.IO) { retryVerification {
-            val order = kotatsuParser.availableSortOrders.first()
-            kotatsuParser.getList(0, order, MangaListFilter(query = query)).map(::toShowResponse)
+    /** Sort orders supported by this individual source. */
+    val availableSortOrders: Set<SortOrder> get() = kotatsuParser.availableSortOrders
+
+    /** Fetch the filters that this source actually supports. */
+    suspend fun getFilterOptions(): MangaListFilterOptions = withContext(Dispatchers.IO) {
+        retryVerification { kotatsuParser.getFilterOptions() }
+    }
+
+    /** Browse a source page using its native sorting and filter implementation. */
+    suspend fun getList(
+        offset: Int,
+        order: SortOrder,
+        filter: MangaListFilter = MangaListFilter.EMPTY,
+    ): List<ShowResponse> = try {
+        withContext(Dispatchers.IO) {
+            retryVerification {
+                kotatsuParser.getList(offset, order, filter).map(::toShowResponse)
+            }
         }
-    } } catch (cancelled: CancellationException) {
+    } catch (cancelled: CancellationException) {
         throw cancelled
-    } catch (error: KotatsuVerificationComplete) {
-        // Retry is handled by the caller on the next user request.
-        Logger.log(error)
-        emptyList()
     } catch (error: Exception) {
         Logger.log(error)
         emptyList()
+    }
+
+    override suspend fun search(query: String): List<ShowResponse> {
+        val order = availableSortOrders.first()
+        return getList(0, order, MangaListFilter(query = query))
     }
 
     override suspend fun loadChapters(
