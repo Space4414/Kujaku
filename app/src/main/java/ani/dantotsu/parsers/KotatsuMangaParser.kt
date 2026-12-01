@@ -73,8 +73,13 @@ class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaPa
     @OptIn(InternalParsersApi::class)
     suspend fun getFaviconUrl(): String? = withContext(Dispatchers.IO) {
         retryVerification {
-            kotatsuParser.getFavicons().find(96)?.url
-                ?: kotatsuParser.getFavicons().find(48)?.url
+            val favicons = kotatsuParser.getFavicons()
+            val baseUrl = kotatsuParser.domain.let {
+                if (it.startsWith("http://", true) || it.startsWith("https://", true)) it else "https://$it"
+            }
+            favicons.find(96)?.url
+                ?: favicons.find(48)?.url
+                ?: runCatching { baseUrl.toHttpUrl().resolve("/favicon.ico")?.toString() }.getOrNull()
         }
     }
 
