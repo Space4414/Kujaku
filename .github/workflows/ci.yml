@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, readme-screenshots-website-update]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build F-Droid Alpha and run unit tests
+    name: Build F-Droid Alpha and Beta and run unit tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -42,13 +42,15 @@ jobs:
       - name: Build and test
         env:
           CI: 'true'
-        run: ./gradlew testFdroidAlphaUnitTest assembleFdroidAlpha --stacktrace --no-configuration-cache --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx5g -Dfile.encoding=UTF-8'
+        run: ./gradlew testFdroidAlphaUnitTest testFdroidBetaUnitTest assembleFdroidAlpha assembleFdroidBeta --stacktrace --no-configuration-cache --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx5g -Dfile.encoding=UTF-8'
 
       - name: Upload CI APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: kujaku-ci-${{ github.event.pull_request.number || github.run_number }}
-          path: app/build/outputs/apk/fdroid/alpha/*.apk
+          path: |
+            app/build/outputs/apk/fdroid/alpha/*.apk
+            app/build/outputs/apk/fdroid/beta/*.apk
           if-no-files-found: error
           retention-days: 7
