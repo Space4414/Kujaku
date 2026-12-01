@@ -230,7 +230,7 @@ class MainActivity : AppCompatActivity() {
                 when (fragment) {
                     AnimeFragment::class.java.name -> 0
                     HomeFragment::class.java.name -> 1
-                    MangaFragment::class.java.name -> if (BuildConfig.ANIME_ENABLED) 2 else 1
+                    MangaFragment::class.java.name -> 2
                     ExploreFragment::class.java.name -> if (BuildConfig.ANIME_ENABLED) 3 else 2
                     else -> 1
                 }
