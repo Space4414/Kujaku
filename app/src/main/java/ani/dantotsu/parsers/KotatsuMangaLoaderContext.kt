@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.CookieJar
 import okhttp3.Cookie
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -252,7 +253,7 @@ class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
         val manager = CookieManager.getInstance()
         manager.setAcceptCookie(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            CookieManager.setAcceptThirdPartyCookies(webView, true)
+            manager.setAcceptThirdPartyCookies(webView, true)
         }
         val target = runCatching { url.toHttpUrl() }.getOrNull() ?: return
         networkHelper.cookieJar.loadForRequest(target).forEach { cookie ->
