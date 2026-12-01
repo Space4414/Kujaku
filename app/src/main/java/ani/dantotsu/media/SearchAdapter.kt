@@ -92,8 +92,18 @@ class SearchAdapter(private val activity: SearchActivity, private val type: Sear
         var adult = activity.aniMangaResult.isAdult
         var listOnly = activity.aniMangaResult.onList
 
+        // RecyclerView may rebind this header while search results update. Calling
+        // setText() unconditionally resets the EditText selection after every keystroke,
+        // making it impossible to type or delete normally.
+        val currentQuery = binding.searchBarText.text?.toString().orEmpty()
+        val restoredQuery = activity.aniMangaResult.search.orEmpty()
+        if (currentQuery != restoredQuery) {
+            val selection = binding.searchBarText.selectionStart.coerceIn(0, restoredQuery.length)
+            binding.searchBarText.removeTextChangedListener(textWatcher)
+            binding.searchBarText.setText(restoredQuery)
+            binding.searchBarText.setSelection(selection)
+        }
         binding.searchBarText.removeTextChangedListener(textWatcher)
-        binding.searchBarText.setText(activity.aniMangaResult.search)
 
         binding.searchAdultCheck.isChecked = adult
         binding.searchList.isChecked = listOnly == true
