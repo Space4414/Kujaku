@@ -97,6 +97,7 @@ class MediaInfoFragment : Fragment() {
 
                 binding.mediaInfoProgressBar.visibility = View.GONE
                 binding.mediaInfoContainer.visibility = View.VISIBLE
+                val isKotatsuSource = media.source?.startsWith("Kotatsu:") == true
                 val infoName = tripleTab + (media.name ?: media.nameRomaji)
                 binding.mediaInfoName.text = infoName
                 binding.mediaInfoName.setOnLongClickListener {
@@ -171,7 +172,7 @@ class MediaInfoFragment : Fragment() {
                     if (media.anime.author != null) {
                         binding.mediaInfoAuthorContainer.visibility = View.VISIBLE
                         binding.mediaInfoAuthor.text = media.anime.author!!.name
-                        if (!offline) {
+                        if (!offline && !isKotatsuSource) {
                             binding.mediaInfoAuthorContainer.setOnClickListener {
                                 ContextCompat.startActivity(
                                     requireActivity(),
@@ -433,7 +434,6 @@ class MediaInfoFragment : Fragment() {
                     parent.addView(bind.root)
                 }
 
-                val isKotatsuSource = media.source?.startsWith("Kotatsu:") == true
                 if (media.tags.isNotEmpty() && (!offline || isKotatsuSource)) {
                     val bind = ItemTitleChipgroupBinding.inflate(
                         LayoutInflater.from(context),
