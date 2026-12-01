@@ -136,7 +136,7 @@ class SettingsMangaActivity : AppCompatActivity() {
                         type = 2,
                         name = getString(R.string.kotatsu_discovery_performance_mode),
                         desc = getString(R.string.kotatsu_discovery_performance_mode_desc),
-                        icon = R.drawable.ic_round_speed_24,
+                        icon = R.drawable.ic_round_explore_24,
                         isChecked = PrefManager.getVal(PrefName.KotatsuDiscoveryPerformanceMode),
                         switch = { isChecked, _ -> PrefManager.setVal(PrefName.KotatsuDiscoveryPerformanceMode, isChecked) }
                     ),
