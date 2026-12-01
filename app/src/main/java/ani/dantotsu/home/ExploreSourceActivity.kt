@@ -35,6 +35,7 @@ import ani.dantotsu.parsers.MangaSources
 import ani.dantotsu.parsers.ShowResponse
 import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.settings.saving.PrefManager
+import eu.kanade.tachiyomi.source.model.SManga
 import ani.dantotsu.themes.ThemeManager
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.parsers.InternalParsersApi
@@ -62,6 +63,7 @@ class ExploreSourceActivity : AppCompatActivity() {
     private val excludedTags = linkedSetOf<MangaTag>()
     private val selectedStates = linkedSetOf<MangaState>()
     private var activeQuery = ""
+    private var pendingOpenLink: String? = null
     private var pageOffset = 0
     private var loading = false
     private var openingManga = false
@@ -74,6 +76,8 @@ class ExploreSourceActivity : AppCompatActivity() {
         val sourceName = intent.getStringExtra(EXTRA_SOURCE_NAME) ?: run { finish(); return }
         val source = KotatsuSources.source(sourceName) ?: run { finish(); return }
         parser = KotatsuMangaParser(source)
+        activeQuery = intent.getStringExtra(EXTRA_QUERY).orEmpty()
+        pendingOpenLink = intent.getStringExtra(EXTRA_OPEN_LINK)
         selectedSort = parser.availableSortOrders.firstOrNull { it == SortOrder.UPDATED }
             ?: parser.availableSortOrders.first()
 
@@ -129,6 +133,7 @@ class ExploreSourceActivity : AppCompatActivity() {
                 } else false
             }
         }
+        searchInput.setText(activeQuery)
         searchRow.addView(searchInput)
         searchRow.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_round_search_24)
@@ -249,6 +254,13 @@ class ExploreSourceActivity : AppCompatActivity() {
             resultsAdapter.submit(results)
             message.isVisible = false
             canLoadMore = page.isNotEmpty()
+            pendingOpenLink?.let { target ->
+                results.firstOrNull { it.link == target }?.let { match ->
+                    pendingOpenLink = null
+                    openManga(match)
+                    return@launch
+                }
+            }
         }
     }
 
@@ -546,9 +558,11 @@ class ExploreSourceActivity : AppCompatActivity() {
             // Kotatsu sources do not provide AniList scores or user progress.
             // Keep the same poster/title geometry without inventing those values.
             binding.itemCompactScoreBG.isVisible = false
-            binding.itemCompactOngoing.isVisible = false
+            binding.itemCompactOngoing.isVisible = item.sManga?.status == SManga.ONGOING
             binding.itemCompactType.isVisible = false
-            binding.itemCompactProgressContainer.isVisible = false
+            binding.itemCompactUserProgress.text = "~"
+            binding.itemCompactTotal.text = " | ${item.total ?: "~"}"
+            binding.itemCompactProgressContainer.isVisible = true
             holder.sourceBadge.visibility = android.view.View.VISIBLE
             if (!faviconUrl.isNullOrBlank()) {
                 Glide.with(holder.sourceBadge).load(faviconUrl).centerInside().into(holder.sourceBadge)
@@ -567,6 +581,21 @@ class ExploreSourceActivity : AppCompatActivity() {
         inner class Holder(val binding: ItemMediaCompactBinding, val sourceBadge: ImageView) : RecyclerView.ViewHolder(binding.root)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) return
+        window.decorView.systemUiVisibility = if (PrefManager.getVal<Boolean>(PrefName.ImmersiveMode)) {
+            android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or
+                android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        } else {
+            android.view.View.SYSTEM_UI_FLAG_VISIBLE
+        }
+    }
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private fun color(attribute: Int): Int {
@@ -580,5 +609,7 @@ class ExploreSourceActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_SOURCE_NAME = "explore_source_name"
+        const val EXTRA_QUERY = "explore_source_query"
+        const val EXTRA_OPEN_LINK = "explore_source_open_link"
     }
 }
