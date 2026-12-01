@@ -299,6 +299,17 @@ open class MangaReadFragment : Fragment(), ScanlatorSelectionListener {
 
                 headerAdapter.subscribeButton(true)
                 reload()
+
+                if (media.cameFromContinue && media.source?.startsWith("Kotatsu:", ignoreCase = true) == true) {
+                    val resumeKey = "kotatsu_resume_chapter_${media.id}"
+                    val resumeLink = PrefManager.getCustomVal(resumeKey, "")
+                    val resumeChapter = filteredChapters.values.firstOrNull { it.link == resumeLink }
+                    if (resumeChapter != null) {
+                        media.cameFromContinue = false
+                        PrefManager.removeCustomVal(resumeKey)
+                        binding.mediaSourceRecycler.post { onMangaChapterClick(resumeChapter) }
+                    }
+                }
             }
         }
     }
