@@ -76,11 +76,6 @@ class HomeFragment : Fragment() {
         return binding.root
     }
 
-    override fun onResume() {
-        super.onResume()
-        refreshKotatsuContinue()
-    }
-
     private fun refreshKotatsuContinue() {
         val currentBinding = _binding ?: return
         val entries = KotatsuContinueReading.get(requireContext()).filter { !it.chapterLink.isNullOrBlank() }
@@ -597,6 +592,7 @@ class HomeFragment : Fragment() {
             binding.homeNotificationCount.isVisible = Anilist.unreadNotificationCount > 0
                     && PrefManager.getVal<Boolean>(PrefName.ShowNotificationRedDot) == true
             binding.homeNotificationCount.text = Anilist.unreadNotificationCount.toString()
+            refreshKotatsuContinue()
         }
         super.onResume()
     }
