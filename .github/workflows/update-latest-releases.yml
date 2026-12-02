@@ -63,13 +63,13 @@ jobs:
 
           if gh release view "$ALIAS_TAG" >/dev/null 2>&1; then
             if [[ "$PRERELEASE" == "true" ]]; then
-              gh release edit "$ALIAS_TAG" --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --prerelease
+              gh release edit "$ALIAS_TAG" --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --prerelease --latest=false
             else
               gh release edit "$ALIAS_TAG" --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --latest
             fi
           else
             if [[ "$PRERELEASE" == "true" ]]; then
-              gh release create "$ALIAS_TAG" "$ASSET_DIR"/* --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --prerelease
+              gh release create "$ALIAS_TAG" "$ASSET_DIR"/* --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --prerelease --latest=false
             else
               gh release create "$ALIAS_TAG" "$ASSET_DIR"/* --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --latest
             fi
