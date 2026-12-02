@@ -308,6 +308,11 @@ class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
         // Serialize challenges so they cannot overwrite the single pending callback
         // or launch multiple verification Activities on top of one another.
         verificationLock.withLock {
+            val target = runCatching { url.toHttpUrl() }.getOrNull()
+            if (target != null && networkHelper.cookieJar.loadForRequest(target).any { it.name == "cf_clearance" }) {
+                // Another in-flight source request has already completed the challenge.
+                throw KotatsuVerificationComplete()
+            }
             val latch = CountDownLatch(1)
             val verified = AtomicReference(false)
             KotatsuVerificationActivity.pending.set { success ->
