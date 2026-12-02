@@ -9,17 +9,22 @@
        alt      short description (for screen readers)
        caption  text shown under the slider ("" for none)
        wide     true for landscape images such as the Discord card          */
-  const BASE = "/screenshots/";
+  const BASE = "https://raw.githubusercontent.com/Space4414/Kujaku/main/screenshots/";
   const SHOTS = [
-    { src: "1.webp", ratio: "720/1151", alt: "Kujaku home screen with profile stats and Continue Watching", caption: "Home: your stats and Continue Watching" },
-    { src: "2.webp", ratio: "720/1149", alt: "Kujaku manga home with search, genres and top scores", caption: "Manga home: search, genres and top scores" },
-    { src: "3.webp", ratio: "720/1162", alt: "Kujaku anime home with seasons and calendar", caption: "Anime home: seasons and calendar" },
-    { src: "4.webp", ratio: "720/1280", alt: "Kujaku manga reader", caption: "The manga reader" },
-    { src: "5.webp", ratio: "720/1147", alt: "Kujaku manga details page with reading progress", caption: "Details: reading progress and AniList tracking" },
-    { src: "6.webp", ratio: "720/1139", alt: "Built-in Kotatsu sources list", caption: "Built-in Kotatsu sources, no extensions to install" },
-    { src: "7.webp", ratio: "720/1138", alt: "Trending manga and manhwa in Kujaku", caption: "Trending manga and manhwa" },
-    { src: "8.webp", ratio: "720/1140", alt: "AniList list editor in Kujaku", caption: "List editor synced with AniList" },
-    { src: "9.webp", ratio: "1080/370", alt: "Kujaku Discord Rich Presence card", caption: "Discord Rich Presence shows what you're reading", wide: true }
+    { src: "screenshot%201.jpg", alt: "Kujaku app screenshot 1", caption: "Kujaku · 01 / 14" },
+    { src: "screenshot%202.png", alt: "Kujaku app screenshot 2", caption: "Kujaku · 02 / 14" },
+    { src: "screenshot%203.jpg", alt: "Kujaku app screenshot 3", caption: "Kujaku · 03 / 14" },
+    { src: "screenshot%204.jpg", alt: "Kujaku app screenshot 4", caption: "Kujaku · 04 / 14" },
+    { src: "screenshot%205.png", alt: "Kujaku app screenshot 5", caption: "Kujaku · 05 / 14" },
+    { src: "screenshot%206.png", alt: "Kujaku app screenshot 6", caption: "Kujaku · 06 / 14" },
+    { src: "screenshot%207.png", alt: "Kujaku app screenshot 7", caption: "Kujaku · 07 / 14" },
+    { src: "screenshot%208.png", alt: "Kujaku app screenshot 8", caption: "Kujaku · 08 / 14" },
+    { src: "screenshot%209.jpg", alt: "Kujaku app screenshot 9", caption: "Kujaku · 09 / 14" },
+    { src: "screenshot%2010.jpg", alt: "Kujaku app screenshot 10", caption: "Kujaku · 10 / 14" },
+    { src: "screenshot%2011.jpg", alt: "Kujaku app screenshot 11", caption: "Kujaku · 11 / 14" },
+    { src: "screenshot%2012.jpg", alt: "Kujaku app screenshot 12", caption: "Kujaku · 12 / 14" },
+    { src: "screenshot%2013.png", alt: "Kujaku app screenshot 13", caption: "Kujaku · 13 / 14" },
+    { src: "screenshot%2014.png", alt: "Kujaku app screenshot 14", caption: "Kujaku · 14 / 14" }
   ];
   /* ========================================= */
 
@@ -47,7 +52,6 @@
     fig.setAttribute("aria-roledescription", "slide");
     fig.setAttribute("aria-label", i + 1 + " of " + SHOTS.length);
 
-    if (shot.ratio) fig.style.aspectRatio = shot.ratio;
 
     const img = new Image();
     img.src = BASE + shot.src;
@@ -55,6 +59,12 @@
     img.decoding = "async";
     img.loading = i < 3 ? "eager" : "lazy";
     img.draggable = false;
+    img.addEventListener("load", () => {
+      if (img.naturalWidth && img.naturalHeight) {
+        fig.style.aspectRatio = img.naturalWidth + " / " + img.naturalHeight;
+        fig.classList.toggle("wide", img.naturalWidth / img.naturalHeight > 1.25);
+      }
+    });
     img.addEventListener("error", () => fig.classList.add("is-missing"));
     fig.appendChild(img);
     fig.addEventListener("click", () => {

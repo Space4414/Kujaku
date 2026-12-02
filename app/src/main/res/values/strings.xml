@@ -23,6 +23,20 @@
     <string name="anime">Anime</string>
     <string name="browse_anime">Browse Anime</string>
     <string name="manga">Manga</string>
+    <string name="navigate_back">Back</string>
+    <string name="explore">Explore</string>
+    <string name="explore_subtitle">Discover manga beyond AniList</string>
+    <string name="explore_enabled_sources">Enabled sources</string>
+    <string name="explore_other_sources">Other sources</string>
+    <string name="explore_manage">Manage</string>
+    <string name="explore_browse_all">Browse all</string>
+    <string name="explore_empty_sources">No Kotatsu sources enabled yet. Use Manage to choose the sources you want to explore.</string>
+    <string name="explore_source_hint">%1$s source · Search its manga catalogue</string>
+    <string name="explore_search_hint">Search %1$s</string>
+    <string name="explore_search_prompt">Search this source to discover manga.</string>
+    <string name="explore_no_results">No manga found. Try another title.</string>
+    <string name="explore_results_count">Found %1$d manga</string>
+    <string name="explore_source_unavailable">This source is no longer enabled. Return to Explore and refresh your sources.</string>
     <string name="browse_manga">Browse Manga</string>
     <string name="novels">Novels</string>
     <string name="info">Info</string>
@@ -978,6 +992,10 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="kotatsu_sources">Kotatsu sources</string>
     <string name="kotatsu_sources_desc">Choose which Kotatsu parser sources appear in the manga source list</string>
     <string name="kotatsu_search_hint">Search by source name or language code (e.g. en)</string>
+    <string name="kotatsu_discovery_layout">Manga-style Kotatsu discovery</string>
+    <string name="kotatsu_discovery_layout_desc">Use Kujaku’s featured banner and manga carousels for Kotatsu sources. Turn off to use the classic source browser.</string>
+    <string name="kotatsu_discovery_performance_mode">Kotatsu discovery performance mode</string>
+    <string name="kotatsu_discovery_performance_mode_desc">Reduce card animations and preloaded pages for smoother browsing on older devices. Automatic banner switching remains available in both modes.</string>
     <string name="purge_manga_downloads_desc">Delete all downloaded Manga</string>
     <string name="purge_novel_downloads_desc">Delete all downloaded Novels</string>
     <string name="include_list_desc">Include list items in Manga explore page</string>
@@ -1109,4 +1127,12 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
 
     <string name="whats_new_title">What’s New in Kujaku %1$s</string>
     <string name="whats_new_close">Got it</string>
+    <string name="explore_source_badge_description">Source favicon</string>
+    <string name="continue_reading_sources">Continue reading from Explore</string>
+    <string name="continue_without_anilist">Continue without AniList</string>
+    <string name="local_home_title">Welcome to Kujaku</string>
+    <string name="local_home_subtitle">Discover manga from your favorite sources and pick up where you left off.</string>
+    <string name="connect_anilist">Connect AniList</string>
+    <string name="local_history_empty_title">Your reading journey starts here</string>
+    <string name="local_history_empty_description">Explore manga sources and your recently read titles will appear here.</string>
 </resources>

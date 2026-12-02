@@ -54,6 +54,7 @@ import ani.dantotsu.hideSystemBarsExtendView
 import ani.dantotsu.isOnline
 import ani.dantotsu.logError
 import ani.dantotsu.media.Media
+import ani.dantotsu.home.KotatsuContinueReading
 import ani.dantotsu.media.MediaDetailsViewModel
 import ani.dantotsu.media.MediaNameAdapter
 import ani.dantotsu.media.MediaSingleton
@@ -163,6 +164,13 @@ class MangaReaderActivity : AppCompatActivity() {
             showSystemBarsRetractView()
         else
             hideSystemBarsExtendView()
+    }
+
+    override fun onPause() {
+        if (::media.isInitialized && ::chapter.isInitialized && maxChapterPage > 0L) {
+            KotatsuContinueReading.updateProgress(this, media.id, chapter.link, chapter.number, chapter.title, currentChapterPage.coerceAtLeast(1L), maxChapterPage)
+        }
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -997,6 +1005,15 @@ class MangaReaderActivity : AppCompatActivity() {
                 value = clamp(currentChapterPage.toFloat(), 1f, valueTo)
             }
         }
+        KotatsuContinueReading.updateProgress(
+            this,
+            media.id,
+            chapter.link,
+            chapter.number,
+            chapter.title,
+            currentChapterPage,
+            maxChapterPage,
+        )
         if (maxChapterPage - currentChapterPage <= 1 && !loading)
             scope.launch(Dispatchers.IO) {
                 loading = true

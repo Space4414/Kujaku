@@ -216,6 +216,10 @@
         <activity
             android:name=".media.SearchActivity"
             android:parentActivityName=".MainActivity" />
+        <activity
+            android:name=".home.ExploreSourceActivity"
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".media.StudioActivity" />
         <activity android:name=".media.AuthorActivity" />
         <activity

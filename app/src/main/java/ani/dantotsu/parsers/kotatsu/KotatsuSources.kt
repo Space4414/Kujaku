@@ -19,6 +19,8 @@ object KotatsuSources {
         all.associateBy { it.name }
     }
 
+    fun source(name: String): MangaParserSource? = byName[name]
+
     fun enabledNames(): List<String> =
         PrefManager.getNullableVal<List<String>>(PrefName.KotatsuEnabledSources, null) ?: emptyList()
 
@@ -29,7 +31,6 @@ object KotatsuSources {
     fun enabledSources(): List<Lazier<BaseParser>> =
         enabledNames().mapNotNull { byName[it] }.map { source ->
             val locale = source.locale.ifBlank { "multi" }
-            val name = "Kotatsu: " + source.title + " (" + locale + ")"
-            Lazier<BaseParser>({ KotatsuMangaParser(source) }, name)
+            Lazier<BaseParser>({ KotatsuMangaParser(source) }, source.title)
         }
 }

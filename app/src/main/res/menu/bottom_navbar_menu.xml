@@ -14,4 +14,9 @@
         android:id="@+id/manga"
         android:icon="@drawable/ic_round_import_contacts_24"
         android:title="@string/manga" />
+
+    <item
+        android:id="@+id/explore"
+        android:icon="@drawable/ic_round_explore_24"
+        android:title="@string/explore" />
 </menu>

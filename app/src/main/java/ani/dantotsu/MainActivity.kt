@@ -40,7 +40,9 @@ import ani.dantotsu.databinding.DialogUserAgentBinding
 import ani.dantotsu.databinding.SplashScreenBinding
 import ani.dantotsu.home.AnimeFragment
 import ani.dantotsu.home.HomeFragment
+import ani.dantotsu.home.ExploreFragment
 import ani.dantotsu.home.LoginFragment
+import ani.dantotsu.home.LocalReadingMode
 import ani.dantotsu.home.MangaFragment
 import ani.dantotsu.home.NoInternet
 import ani.dantotsu.media.MediaDetailsActivity
@@ -230,6 +232,7 @@ class MainActivity : AppCompatActivity() {
                     AnimeFragment::class.java.name -> 0
                     HomeFragment::class.java.name -> 1
                     MangaFragment::class.java.name -> 2
+                    ExploreFragment::class.java.name -> if (BuildConfig.ANIME_ENABLED) 3 else 2
                     else -> 1
                 }
             } else {
@@ -242,9 +245,11 @@ class MainActivity : AppCompatActivity() {
             val mainViewPager = binding.viewpager
             mainViewPager.isUserInputEnabled = false
             mainViewPager.adapter =
-                ViewPagerAdapter(supportFragmentManager, lifecycle)
+                ViewPagerAdapter(supportFragmentManager, lifecycle, LocalReadingMode.shouldShowHome(this))
             mainViewPager.setPageTransformer(ZoomOutPageTransformer())
-            if (!BuildConfig.ANIME_ENABLED) selectedOption = if (selectedOption == 2) 1 else 0
+            if (!BuildConfig.ANIME_ENABLED && fragment != ExploreFragment::class.java.name) {
+                selectedOption = if (selectedOption == 2) 1 else 0
+            }
             navbar.selectTabAt(selectedOption)
             navbar.setOnTabSelectListener(object :
                 AnimatedBottomBar.OnTabSelectListener {
@@ -530,17 +535,37 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Enters the local manga-reading experience without an AniList account.
+     * Restarting into a fresh task lets ViewPager2 create the correct fragment
+     * instead of restoring the old LoginFragment instance.
+     */
+    fun enableLocalReadingMode() {
+        LocalReadingMode.enable(this)
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra("FRAGMENT_CLASS_NAME", HomeFragment::class.java.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        finish()
+    }
+
     //ViewPager
-    private class ViewPagerAdapter(fragmentManager: FragmentManager, lifecycle: Lifecycle) :
+    private class ViewPagerAdapter(
+        fragmentManager: FragmentManager,
+        lifecycle: Lifecycle,
+        private val localHomeEnabled: Boolean,
+    ) :
         FragmentStateAdapter(fragmentManager, lifecycle) {
 
-        override fun getItemCount(): Int = if (BuildConfig.ANIME_ENABLED) 3 else 2
+        override fun getItemCount(): Int = if (BuildConfig.ANIME_ENABLED) 4 else 3
 
         override fun createFragment(position: Int): Fragment {
             when (if (BuildConfig.ANIME_ENABLED) position else position + 1) {
                 0 -> return AnimeFragment()
-                1 -> return if (Anilist.token != null) HomeFragment() else LoginFragment()
+                1 -> return if (!Anilist.token.isNullOrBlank() || localHomeEnabled) HomeFragment() else LoginFragment()
                 2 -> return MangaFragment()
+                3 -> return ExploreFragment()
             }
             return LoginFragment()
         }

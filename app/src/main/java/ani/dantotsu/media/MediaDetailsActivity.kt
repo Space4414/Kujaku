@@ -89,6 +89,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 }
             }
         }
+        val exploreMode = !intent.getStringExtra(EXTRA_EXPLORE_SOURCE).isNullOrBlank()
         if (media.name == "No media found") {
             snackString(media.name)
             onBackPressedDispatcher.onBackPressed()
@@ -168,7 +169,16 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
 
 
         val isDownload = intent.getBooleanExtra("download", false)
-        media.selected = model.loadSelected(media, isDownload)
+        media.selected = if (exploreMode) {
+            Selected(window = 0, sourceIndex = intent.getIntExtra(EXTRA_EXPLORE_SOURCE_INDEX, 0))
+        } else {
+            model.loadSelected(media, isDownload)
+        }
+        if (exploreMode) {
+            model.saveSelected(media.id, media.selected!!)
+            model.setMedia(media)
+            binding.mediaAccessContainer.isVisible = false
+        }
 
         binding.mediaCoverImage.loadImage(media.cover)
         binding.mediaCoverImage.setOnLongClickListener {
@@ -346,7 +356,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                     lifecycle,
                     SupportedMedia.ANIME,
                     media,
-                    intent.getIntExtra("commentId", -1)
+                    intent.getIntExtra("commentId", -1),
+                    exploreMode
                 )
         } else if (media.manga != null) {
             viewPager.adapter = ViewPagerAdapter(
@@ -354,7 +365,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
                 lifecycle,
                 if (media.format == "NOVEL") SupportedMedia.NOVEL else SupportedMedia.MANGA,
                 media,
-                intent.getIntExtra("commentId", -1)
+                intent.getIntExtra("commentId", -1),
+                exploreMode
             )
             anime = false
         }
@@ -374,14 +386,15 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             navBar.createTab(R.drawable.ic_round_comment_24, R.string.comments, R.id.comment)
         navBar.addTab(infoTab)
         navBar.addTab(watchTab)
-        if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) {
+        if (exploreMode) selected = if (media.cameFromContinue) 1 else 0
+        if (!exploreMode && PrefManager.getVal<Int>(PrefName.CommentsEnabled) == 1) {
             navBar.addTab(commentTab)
         }
-        if (model.continueMedia == null && media.cameFromContinue) {
+        if (!exploreMode && model.continueMedia == null && media.cameFromContinue) {
             model.continueMedia = PrefManager.getVal(PrefName.ContinueMedia)
             selected = 1
         }
-        if (intent.getStringExtra("FRAGMENT_TO_LOAD") != null) selected = 2
+        if (!exploreMode && intent.getStringExtra("FRAGMENT_TO_LOAD") != null) selected = 2
         if (viewPager.currentItem != selected) viewPager.post {
             viewPager.setCurrentItem(selected, false)
         }
@@ -407,7 +420,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         live.observe(this) {
             if (it) {
                 scope.launch(Dispatchers.IO) {
-                    model.loadMedia(media)
+                    if (exploreMode) model.setMedia(media) else model.loadMedia(media)
                     live.postValue(false)
                 }
             }
@@ -443,13 +456,16 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
         lifecycle: Lifecycle,
         private val mediaType: SupportedMedia,
         private val media: Media,
-        private val commentId: Int
+        private val commentId: Int,
+        private val exploreMode: Boolean
     ) :
         FragmentStateAdapter(fragmentManager, lifecycle) {
 
-        override fun getItemCount(): Int = 3
+        override fun getItemCount(): Int = if (exploreMode) 2 else 3
 
-        override fun createFragment(position: Int): Fragment = when (position) {
+        override fun createFragment(position: Int): Fragment {
+            if (exploreMode) return if (position == 0) MediaInfoFragment() else MangaReadFragment()
+            return when (position) {
             0 -> MediaInfoFragment()
             1 -> when (mediaType) {
                 SupportedMedia.ANIME -> AnimeWatchFragment()
@@ -468,6 +484,7 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
             }
 
             else -> MediaInfoFragment()
+            }
         }
     }
 
@@ -588,6 +605,8 @@ class MediaDetailsActivity : AppCompatActivity(), AppBarLayout.OnOffsetChangedLi
     }
 
     companion object {
+        const val EXTRA_EXPLORE_SOURCE = "explore_source_name"
+        const val EXTRA_EXPLORE_SOURCE_INDEX = "explore_source_index"
         var mediaSingleton: Media? = null
     }
 }

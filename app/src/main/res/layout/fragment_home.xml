@@ -340,6 +340,47 @@
 
             </FrameLayout>
 
+            <LinearLayout
+                android:id="@+id/homeLocalWelcomeContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="24dp"
+                android:paddingTop="24dp"
+                android:paddingEnd="24dp"
+                android:paddingBottom="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/homeLocalWelcomeTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/poppins_bold"
+                    android:text="@string/local_home_title"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/homeLocalWelcomeSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.68"
+                    android:fontFamily="@font/poppins"
+                    android:text="@string/local_home_subtitle"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/homeLocalConnectAnilistButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="?attr/colorPrimaryContainer"
+                    android:fontFamily="@font/poppins_bold"
+                    android:text="@string/connect_anilist"
+                    android:textColor="?attr/colorOnPrimaryContainer"
+                    android:textSize="12sp"
+                    app:cornerRadius="14dp" />
+            </LinearLayout>
+
             <FrameLayout
                 android:id="@+id/homeUserStatusContainer"
                 android:layout_width="match_parent"
@@ -796,6 +837,87 @@
                         tools:listitem="@layout/item_media_compact"
                         tools:orientation="horizontal" />
                 </FrameLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/homeKotatsuContinueContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/homeKotatsuContinueTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="24dp"
+                    android:fontFamily="@font/poppins_bold"
+                    android:padding="8dp"
+                    android:text="@string/continue_reading_sources"
+                    android:textSize="16sp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/homeKotatsuContinueRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    tools:itemCount="4"
+                    tools:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                    tools:listitem="@layout/item_media_compact"
+                    tools:orientation="horizontal" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/homeLocalEmptyContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingStart="32dp"
+                android:paddingTop="40dp"
+                android:paddingEnd="32dp"
+                android:paddingBottom="40dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:alpha="0.72"
+                    android:src="@drawable/ic_round_explore_24"
+                    app:tint="?attr/colorPrimary"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:id="@+id/homeLocalEmptyTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="@font/poppins_bold"
+                    android:gravity="center"
+                    android:text="@string/local_history_empty_title"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/homeLocalEmptyDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:alpha="0.62"
+                    android:gravity="center"
+                    android:text="@string/local_history_empty_description"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/homeLocalExploreButton"
+                    android:layout_width="160dp"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="@font/poppins_bold"
+                    android:text="@string/browse_manga"
+                    app:cornerRadius="16dp"
+                    tools:ignore="TextContrastCheck" />
             </LinearLayout>
 
             <LinearLayout

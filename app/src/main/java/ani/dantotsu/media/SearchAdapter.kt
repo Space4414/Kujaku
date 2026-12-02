@@ -82,6 +82,9 @@ class SearchAdapter(private val activity: SearchActivity, private val type: Sear
         }
 
         binding.searchBar.hint = activity.aniMangaResult.type
+        // This field is edited continuously while results stream in. Never select the
+        // whole query when RecyclerView reattaches/rebinds the header.
+        binding.searchBarText.setSelectAllOnFocus(false)
         if (PrefManager.getVal(PrefName.Incognito)) {
             val startIconDrawableRes = R.drawable.ic_incognito_24
             val startIconDrawable: Drawable? =
@@ -92,8 +95,24 @@ class SearchAdapter(private val activity: SearchActivity, private val type: Sear
         var adult = activity.aniMangaResult.isAdult
         var listOnly = activity.aniMangaResult.onList
 
+        // RecyclerView may rebind this header while search results update. Calling
+        // setText() unconditionally resets the EditText selection after every keystroke,
+        // making it impossible to type or delete normally.
+        // Detach the old watcher before restoring text. setText() invokes
+        // TextWatcher synchronously; leaving it attached here launches a new
+        // search while RecyclerView is rebinding the header and steals the cursor.
         binding.searchBarText.removeTextChangedListener(textWatcher)
-        binding.searchBarText.setText(activity.aniMangaResult.search)
+        val currentQuery = binding.searchBarText.text?.toString().orEmpty()
+        val restoredQuery = activity.aniMangaResult.search.orEmpty()
+        // Never replace the EditText contents while the user is typing. RecyclerView can
+        // rebind this header as search results arrive; setText() during that rebind resets
+        // composing text/selection and makes consecutive keystrokes overwrite each other.
+        // The TextWatcher keeps the model in sync while focused, so restoration is only
+        // needed when the field is not actively being edited.
+        if (currentQuery != restoredQuery && !binding.searchBarText.hasFocus()) {
+            binding.searchBarText.setText(restoredQuery)
+            binding.searchBarText.setSelection(restoredQuery.length)
+        }
 
         binding.searchAdultCheck.isChecked = adult
         binding.searchList.isChecked = listOnly == true

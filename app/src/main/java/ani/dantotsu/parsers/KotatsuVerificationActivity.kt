@@ -1,64 +1,181 @@
 package ani.dantotsu.parsers
 
 import android.app.Activity
+import android.os.Build
 import android.os.Bundle
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
 import android.widget.LinearLayout
+import android.content.res.ColorStateList
+import android.util.TypedValue
+import androidx.core.content.ContextCompat
+import com.google.android.material.button.MaterialButton
+import android.widget.TextView
 import ani.dantotsu.defaultHeaders
-import java.util.concurrent.atomic.AtomicReference
+import ani.dantotsu.themes.ThemeManager
+import eu.kanade.tachiyomi.network.NetworkHelper
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import eu.kanade.tachiyomi.network.NetworkHelper
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.util.concurrent.atomic.AtomicReference
 
 class KotatsuVerificationComplete : RuntimeException()
+class KotatsuVerificationCancelled : RuntimeException()
 
 class KotatsuVerificationActivity : Activity() {
     private var completed = false
+    private lateinit var status: TextView
+    private lateinit var web: WebView
+    private lateinit var targetUrl: String
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        val url = intent.getStringExtra("url")
-        if (url == null || !url.startsWith("https://")) {
+        ThemeManager(this).applyTheme()
+        targetUrl = intent.getStringExtra("url") ?: run { finish(); return }
+        if (!(targetUrl.startsWith("https://", true) || targetUrl.startsWith("http://", true))) {
             finish()
             return
         }
-        val web = WebView(this)
-        web.settings.userAgentString = defaultHeaders["User-Agent"] ?: web.settings.userAgentString
-        web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true
-        web.webViewClient = WebViewClient()
-        val done = Button(this).apply {
-            text = "Verification complete"
+
+        val cookieManager = CookieManager.getInstance().apply { setAcceptCookie(true) }
+        web = WebView(this)
+        web.settings.apply {
+            userAgentString = defaultHeaders["User-Agent"] ?: userAgentString
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            javaScriptCanOpenWindowsAutomatically = true
+            loadsImagesAutomatically = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            cookieManager.setAcceptThirdPartyCookies(web, true)
+        }
+
+        val network = Injekt.get<NetworkHelper>()
+        val target = targetUrl.toHttpUrl()
+        network.cookieJar.loadForRequest(target).forEach { cookie ->
+            cookieManager.setCookie(targetUrl, cookie.toString())
+        }
+        cookieManager.flush()
+
+        status = TextView(this).apply {
+            text = "Complete the website's security check, then continue."
+            textSize = 14f
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+            setPadding(0, 0, 0, dp(12))
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                persistCookies(url, cookieManager)
+                status.text = "Waiting for the website to finish its security check…"
+            }
+
+            override fun onPageFinished(view: WebView, finishedUrl: String) {
+                persistCookies(finishedUrl, cookieManager)
+                val hasClearance = cookieManager.getCookie(finishedUrl)
+                    .orEmpty()
+                    .split(";")
+                    .any { it.trim().startsWith("cf_clearance=") }
+                status.text = if (hasClearance) {
+                    "Verification detected. Tap Continue to return to Kujaku."
+                } else {
+                    "If a security check appears, complete it first. Tap Continue once the page has loaded."
+                }
+            }
+        }
+        web.webChromeClient = WebChromeClient()
+
+        val done = MaterialButton(this).apply {
+            text = "Continue"
+            isAllCaps = false
+            cornerRadius = dp(18)
+            insetTop = 0
+            insetBottom = 0
+            minHeight = dp(52)
+            backgroundTintList = ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorPrimary))
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnPrimary))
             setOnClickListener {
-                val manager = CookieManager.getInstance()
-                manager.flush()
-                val target = url.toHttpUrl()
-                val cookies = manager.getCookie(url).orEmpty().split(";")
-                    .mapNotNull { Cookie.parse(target, it.trim()) }
-                if (cookies.none { it.name == "cf_clearance" }) {
-                    text = "Complete Cloudflare verification first"
+                cookieManager.flush()
+                val cookieUrl = web.url ?: targetUrl
+                persistCookies(cookieUrl, cookieManager)
+                val hasClearance = cookieManager.getCookie(cookieUrl)
+                    .orEmpty()
+                    .split(";")
+                    .any { it.trim().startsWith("cf_clearance=") }
+                if (!hasClearance) {
+                    status.text = "Cloudflare has not issued a clearance cookie yet. Finish the check and try again."
                     return@setOnClickListener
                 }
-                Injekt.get<NetworkHelper>().cookieJar.saveFromResponse(target, cookies)
                 completed = true
                 finish()
             }
         }
+
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(20))
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
+            addView(status, LinearLayout.LayoutParams(-1, -2))
+            addView(done, LinearLayout.LayoutParams(-1, dp(52)))
+        }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
             addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(done)
+            addView(footer, LinearLayout.LayoutParams(-1, -2))
         })
-        web.loadUrl(url)
+        web.loadUrl(targetUrl)
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun themeColor(attribute: Int): Int {
+        val value = TypedValue()
+        theme.resolveAttribute(attribute, value, true)
+        return if (value.resourceId != 0) ContextCompat.getColor(this, value.resourceId) else value.data
+    }
+
+    private fun persistCookies(url: String, manager: CookieManager) {
+        val target = runCatching { url.toHttpUrl() }.getOrNull() ?: return
+        val cookies = manager.getCookie(url).orEmpty().split(";")
+        val network = Injekt.get<NetworkHelper>()
+        cookies.forEach { raw ->
+            val pair = raw.trim()
+            if (pair.isEmpty() || !pair.contains("=")) return@forEach
+            // CookieManager returns name/value pairs but omits Path and Domain attributes.
+            // Rebuild the cookie with Path=/ so the clearance cookie is sent on chapter
+            // and image requests, not just the challenge URL's directory.
+            val attributes = buildString {
+                append(pair)
+                // __Host- cookies must not have a Domain attribute.
+                if (!pair.substringBefore("=").startsWith("__Host-")) {
+                    append("; Domain=")
+                    append(target.host)
+                }
+                append("; Path=/")
+                if (target.isHttps) append("; Secure")
+            }
+            Cookie.parse(target, attributes)?.let {
+                network.cookieJar.saveFromResponse(target, listOf(it))
+            }
+        }
+    }
+
     override fun onDestroy() {
+        if (::web.isInitialized) {
+            runCatching { web.stopLoading() }
+            runCatching { web.destroy() }
+        }
         pending.getAndSet(null)?.invoke(completed)
         super.onDestroy()
     }
+
     companion object {
         val pending = AtomicReference<((Boolean) -> Unit)?>(null)
     }

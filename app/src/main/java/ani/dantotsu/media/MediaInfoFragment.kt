@@ -97,6 +97,7 @@ class MediaInfoFragment : Fragment() {
 
                 binding.mediaInfoProgressBar.visibility = View.GONE
                 binding.mediaInfoContainer.visibility = View.VISIBLE
+                val isKotatsuSource = media.source?.startsWith("Kotatsu:") == true
                 val infoName = tripleTab + (media.name ?: media.nameRomaji)
                 binding.mediaInfoName.text = infoName
                 binding.mediaInfoName.setOnLongClickListener {
@@ -118,8 +119,8 @@ class MediaInfoFragment : Fragment() {
                 binding.mediaInfoSource.text = media.source
                 binding.mediaInfoStart.text = media.startDate?.toString() ?: "??"
                 binding.mediaInfoEnd.text = media.endDate?.toString() ?: "??"
-                binding.mediaInfoPopularity.text = media.popularity.toString()
-                binding.mediaInfoFavorites.text = media.favourites.toString()
+                binding.mediaInfoPopularity.text = media.popularity?.toString() ?: "??"
+                binding.mediaInfoFavorites.text = media.favourites?.toString() ?: "??"
                 if (media.anime != null) {
                     val episodeDuration = media.anime.episodeDuration
 
@@ -198,7 +199,7 @@ class MediaInfoFragment : Fragment() {
                     if (media.manga.author != null) {
                         binding.mediaInfoAuthorContainer.visibility = View.VISIBLE
                         binding.mediaInfoAuthor.text = media.manga.author!!.name
-                        if (!offline) {
+                        if (!offline && !isKotatsuSource) {
                             binding.mediaInfoAuthorContainer.setOnClickListener {
                                 ContextCompat.startActivity(
                                     requireActivity(),
@@ -433,13 +434,13 @@ class MediaInfoFragment : Fragment() {
                     parent.addView(bind.root)
                 }
 
-                if (media.tags.isNotEmpty() && !offline) {
+                if (media.tags.isNotEmpty() && (!offline || isKotatsuSource)) {
                     val bind = ItemTitleChipgroupBinding.inflate(
                         LayoutInflater.from(context),
                         parent,
                         false
                     )
-                    bind.itemTitle.setText(R.string.tags)
+                    bind.itemTitle.text = if (isKotatsuSource) "Genres" else getString(R.string.tags)
                     for (position in media.tags.indices) {
                         val chip = ItemChipBinding.inflate(
                             LayoutInflater.from(context),
@@ -447,28 +448,30 @@ class MediaInfoFragment : Fragment() {
                             false
                         ).root
                         chip.text = media.tags[position]
-                        chip.setSafeOnClickListener {
-                            ContextCompat.startActivity(
-                                chip.context,
-                                Intent(chip.context, SearchActivity::class.java)
-                                    .putExtra("type", type)
-                                    .putExtra("sortBy", Anilist.sortBy[2])
-                                    .putExtra("tag", media.tags[position].substringBefore(" :"))
-                                    .putExtra("search", true)
-                                    .also {
-                                        if (media.isAdult) {
-                                            if (!Anilist.adult) Toast.makeText(
-                                                chip.context,
-                                                currActivity()?.getString(R.string.content_18),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                            it.putExtra("hentai", true)
-                                        }
-                                    },
-                                null
-                            )
+                        if (!isKotatsuSource) {
+                            chip.setSafeOnClickListener {
+                                ContextCompat.startActivity(
+                                    chip.context,
+                                    Intent(chip.context, SearchActivity::class.java)
+                                        .putExtra("type", type)
+                                        .putExtra("sortBy", Anilist.sortBy[2])
+                                        .putExtra("tag", media.tags[position].substringBefore(" :"))
+                                        .putExtra("search", true)
+                                        .also {
+                                            if (media.isAdult) {
+                                                if (!Anilist.adult) Toast.makeText(
+                                                    chip.context,
+                                                    currActivity()?.getString(R.string.content_18),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                                it.putExtra("hentai", true)
+                                            }
+                                        },
+                                    null
+                                )
+                            }
                         }
-                        chip.setOnLongClickListener { copyToClipboard(media.tags[position]);true }
+                        chip.setOnLongClickListener { copyToClipboard(media.tags[position]); true }
                         bind.itemChipGroup.addView(chip)
                     }
                     parent.addView(bind.root)
