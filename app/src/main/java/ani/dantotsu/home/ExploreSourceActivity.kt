@@ -261,22 +261,23 @@ class ExploreSourceActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val availableSorts = withContext(Dispatchers.IO) { parser.availableSortOrders }
             selectedSort = availableSorts.firstOrNull { it == SortOrder.UPDATED } ?: availableSorts.firstOrNull() ?: SortOrder.UPDATED
-            sourceFaviconUrl = withContext(Dispatchers.IO) {
-                runCatching { parser.getFaviconUrl() }.getOrNull()
-            }
-            sourcePageAdapter.setFavicon(sourceFaviconUrl)
             if (useDiscoveryLayout) {
+                // Render cached discovery data before doing optional source-icon network work.
                 loadSourceHome()
+                if (activeQuery.isNotBlank() || pendingOpenLink != null) showBrowseScreen()
+                sourceFaviconUrl = withContext(Dispatchers.IO) {
+                    runCatching { parser.getFaviconUrl() }.getOrNull()
+                }
+                sourcePageAdapter.setFavicon(sourceFaviconUrl)
             } else {
+                // The classic catalogue does not need a favicon or discovery feed.
+                // Start its first page immediately instead of waiting for an unrelated request.
                 refreshSortLabel()
                 if (activeQuery.isNotBlank() || pendingOpenLink != null) {
                     showBrowseScreen()
                 } else {
                     loadPage(reset = true)
                 }
-            }
-            if (useDiscoveryLayout && (activeQuery.isNotBlank() || pendingOpenLink != null)) {
-                showBrowseScreen()
             }
         }
     }
