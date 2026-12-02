@@ -11,6 +11,7 @@ import android.graphics.Rect as AndroidRect
 import android.os.Handler
 import android.os.Build
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Base64
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -47,6 +48,7 @@ import uy.kohesive.injekt.api.get
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -66,6 +68,10 @@ class KotatsuMangaLoaderContext(
             // Older Kujaku builds may have saved Cloudflare clearance in Android's
             // WebView cookie store rather than OkHttp's jar. Import it before requests.
             syncWebViewCookies(chain.request().url.toString())
+            // Keep the start time so concurrent requests that were already in flight
+            // during a successful challenge can reuse that verification, while a later
+            // request rejected by Cloudflare forces a fresh challenge.
+            val requestStartedAt = SystemClock.elapsedRealtime()
             val response = chain.proceed(chain.request())
             // Cloudflare frequently serves its interstitial as HTTP 200, not only
             // 403/429/503. Inspect a bounded HTML preview on every response so those
@@ -87,7 +93,7 @@ class KotatsuMangaLoaderContext(
             if (!challenge) return@addInterceptor response
             response.close()
             if (!allowBrowserVerification) throw KotatsuVerificationRequired()
-            verifyInBrowser(chain.request().url.toString())
+            verifyInBrowser(chain.request().url.toString(), requestStartedAt)
         }.build()
     override val cookieJar: CookieJar = networkHelper.cookieJar
 
@@ -342,9 +348,14 @@ class KotatsuMangaLoaderContext(
         }
     }
 
-    override fun requestBrowserAction(parser: KotatsuParser, url: String): Nothing = verifyInBrowser(url)
+    override fun requestBrowserAction(parser: KotatsuParser, url: String): Nothing =
+        verifyInBrowser(url, requestStartedAt = null, force = true)
 
-    private fun verifyInBrowser(url: String): Nothing {
+    private fun verifyInBrowser(
+        url: String,
+        requestStartedAt: Long? = null,
+        force: Boolean = false,
+    ): Nothing {
         check(Looper.myLooper() != Looper.getMainLooper()) {
             "Browser verification cannot block the main thread"
         }
@@ -352,12 +363,16 @@ class KotatsuMangaLoaderContext(
         // Serialize challenges so they cannot overwrite the single pending callback
         // or launch multiple verification Activities on top of one another.
         verificationLock.withLock {
-            // Import clearance left by an earlier app version before deciding that a
-            // fresh browser challenge is needed.
-            syncWebViewCookies(url)
+            // A clearance cookie may be stale or explicitly rejected by Cloudflare.
+            // Its presence alone must never suppress the verification UI. Only reuse a
+            // verification completed *after this request began*, which identifies a
+            // concurrent request that was already in flight during that same challenge.
             val target = runCatching { url.toHttpUrl() }.getOrNull()
-            if (target != null && networkHelper.cookieJar.loadForRequest(target).any { it.name == "cf_clearance" }) {
-                // Another in-flight source request has already completed the challenge.
+            val host = target?.host ?: url
+            val completedAt = verifiedHosts[host]
+            if (!force && requestStartedAt != null &&
+                completedAt != null && completedAt > requestStartedAt
+            ) {
                 throw KotatsuVerificationComplete()
             }
             val latch = CountDownLatch(1)
@@ -382,6 +397,10 @@ class KotatsuMangaLoaderContext(
                 if (!latch.await(120, TimeUnit.SECONDS) || !verified.get()) {
                     throw IllegalStateException("Kotatsu verification cancelled or timed out")
                 }
+                // Import the newly issued clearance cookie before retrying the source
+                // request, then record when this host's challenge was actually solved.
+                syncWebViewCookies(url)
+                verifiedHosts[host] = SystemClock.elapsedRealtime()
                 // The upstream contract is Nothing. Retry must occur at the caller.
                 throw KotatsuVerificationComplete()
             } finally {
@@ -430,6 +449,9 @@ class KotatsuMangaLoaderContext(
 
     companion object {
         private val verificationLock = ReentrantLock()
+        // In-memory only: cookies restored from a previous app version/session are
+        // deliberately not trusted as proof that Cloudflare still accepts them.
+        private val verifiedHosts = ConcurrentHashMap<String, Long>()
     }
 
     private class KotatsuSourceConfig(
