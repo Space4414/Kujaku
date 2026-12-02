@@ -202,8 +202,16 @@ class MediaAdaptor(
                                 AccelerateDecelerateInterpolator()
                             )
                         )
-                    if (bannerAnimations) blurImage(b.itemCompactBanner, media.banner ?: media.cover)
-                    else blurImage(b.itemCompactBannerNoKen, media.banner ?: media.cover)
+                    if (bannerAnimations) {
+                        blurImage(b.itemCompactBanner, media.banner ?: media.cover)
+                        // Recycled ViewPager pages can retain a paused Ken Burns view.
+                        // Resume after the image is applied so the Manga tab banner
+                        // reliably starts its transition on both fresh and reused holders.
+                        b.itemCompactBanner.post { b.itemCompactBanner.resume() }
+                    } else {
+                        b.itemCompactBanner.pause()
+                        blurImage(b.itemCompactBannerNoKen, media.banner ?: media.cover)
+                    }
                     b.itemCompactOngoing.isVisible =
                         media.status == currActivity()!!.getString(R.string.status_releasing)
                     b.itemCompactTitle.text = media.userPreferredName
@@ -254,8 +262,16 @@ class MediaAdaptor(
                                 AccelerateDecelerateInterpolator()
                             )
                         )
-                    if (bannerAnimations) blurImage(b.itemCompactBanner, media.banner ?: media.cover)
-                    else blurImage(b.itemCompactBannerNoKen, media.banner ?: media.cover)
+                    if (bannerAnimations) {
+                        blurImage(b.itemCompactBanner, media.banner ?: media.cover)
+                        // Recycled ViewPager pages can retain a paused Ken Burns view.
+                        // Resume after the image is applied so the Manga tab banner
+                        // reliably starts its transition on both fresh and reused holders.
+                        b.itemCompactBanner.post { b.itemCompactBanner.resume() }
+                    } else {
+                        b.itemCompactBanner.pause()
+                        blurImage(b.itemCompactBannerNoKen, media.banner ?: media.cover)
+                    }
                     b.itemCompactOngoing.isVisible =
                         media.status == currActivity()!!.getString(R.string.status_releasing)
                     b.itemCompactTitle.text = media.userPreferredName
