@@ -335,7 +335,7 @@ class ExploreSourceActivity : AppCompatActivity() {
     }
 
     private fun showDiscoveryScreen() {
-        if (!PrefManager.getVal(PrefName.KotatsuDiscoveryLayout)) {
+        if (!PrefManager.getVal(PrefName.KotatsuDiscoveryLayout, true)) {
             finish()
             return
         }
