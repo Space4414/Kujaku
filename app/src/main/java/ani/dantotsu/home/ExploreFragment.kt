@@ -23,10 +23,6 @@ import ani.dantotsu.R
 import ani.dantotsu.parsers.KotatsuMangaParser
 import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.parsers.kotatsu.KotatsuSourcePicker
-import com.bumptech.glide.Glide
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.parsers.model.MangaParserSource
 
 /** Source-first manga discovery, powered by the user's enabled Kotatsu parsers. */
@@ -166,23 +162,7 @@ class ExploreFragment : Fragment() {
             holder.locale.text = source.locale.ifBlank { "Multi-language" }
             holder.itemView.setOnClickListener { onClick(source) }
             holder.boundSourceName = source.name
-            holder.faviconJob?.cancel()
-            Glide.with(holder.icon).clear(holder.icon)
-            holder.icon.setImageDrawable(null)
             holder.monogram.text = source.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-            holder.faviconJob = viewLifecycleOwner.lifecycleScope.launch {
-                val favicon = runCatching { KotatsuMangaParser(source).getFaviconUrl() }.getOrNull()
-                if (holder.boundSourceName == source.name && holder.bindingAdapterPosition != RecyclerView.NO_POSITION) {
-                    if (!favicon.isNullOrBlank()) {
-                        Glide.with(holder.icon).load(favicon).into(holder.icon)
-                    }
-                }
-            }
-        }
-        override fun onViewRecycled(holder: Holder) {
-            holder.faviconJob?.cancel()
-            Glide.with(holder.icon).clear(holder.icon)
-            super.onViewRecycled(holder)
         }
         override fun getItemCount() = items.size
         inner class Holder(
@@ -192,7 +172,6 @@ class ExploreFragment : Fragment() {
             val name: TextView,
             val locale: TextView,
         ) : RecyclerView.ViewHolder(item) {
-            var faviconJob: Job? = null
             var boundSourceName: String? = null
         }
     }
