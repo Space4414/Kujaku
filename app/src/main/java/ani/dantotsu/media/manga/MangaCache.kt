@@ -46,8 +46,20 @@ class ImageData private constructor(
                     Logger.log("Image request failed: " + result.code + " " + result.message)
                     return@withContext null
                 }
-                val body = result.body ?: return@withContext null
-                BitmapFactory.decodeStream(body.byteStream())
+                val body = result.body ?: run {
+                    Logger.log("Image request returned an empty body: ${result.code} ${result.request.url}")
+                    return@withContext null
+                }
+                val contentType = body.contentType()?.toString() ?: "unknown"
+                val contentLength = body.contentLength()
+                val bitmap = BitmapFactory.decodeStream(body.byteStream())
+                if (bitmap == null) {
+                    Logger.log(
+                        "Image decode failed: HTTP ${result.code} ${result.request.url} " +
+                            "(content-type=$contentType, content-length=$contentLength)"
+                    )
+                }
+                bitmap
             }
         } catch (e: Exception) {
             Logger.log("An error occurred: " + e.message)
