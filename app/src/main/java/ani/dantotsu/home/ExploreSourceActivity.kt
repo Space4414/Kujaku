@@ -45,6 +45,7 @@ import ani.dantotsu.themes.ThemeManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.koitharu.kotatsu.parsers.InternalParsersApi
@@ -577,7 +578,6 @@ class ExploreSourceActivity : AppCompatActivity() {
 
     private fun openManga(result: ShowResponse) {
         if (openingManga) return
-        MangaSources.refreshKotatsuSources()
         val sources = if (parser.isNSFW) HMangaSources else MangaSources
         val sourceIndex = sources.names.indexOf(parser.displayName)
         if (sourceIndex < 0) {
@@ -589,7 +589,10 @@ class ExploreSourceActivity : AppCompatActivity() {
         progress.isVisible = true
         lifecycleScope.launch {
             val metadata = runCatching {
-                parser.getMetadata(result.link, result.extra, result.sManga)
+                withContext(Dispatchers.IO) {
+                    MangaSources.refreshKotatsuSources()
+                    parser.getMetadata(result.link, result.extra, result.sManga)
+                }
             }.onFailure { ani.dantotsu.util.Logger.log(it) }.getOrNull()
             progress.isVisible = false
             openingManga = false
@@ -627,7 +630,9 @@ class ExploreSourceActivity : AppCompatActivity() {
             PrefManager.setCustomVal("Selected-$mediaId", selected)
             sources.saveResponse(sourceIndex, mediaId, result)
             val sourceKey = intent.getStringExtra(EXTRA_SOURCE_NAME).orEmpty()
-            val favicon = sourceFaviconUrl ?: runCatching { parser.getFaviconUrl() }.getOrNull()
+            val favicon = sourceFaviconUrl ?: withContext(Dispatchers.IO) {
+                runCatching { parser.getFaviconUrl() }.getOrNull()
+            }
             KotatsuContinueReading.remember(
                 this@ExploreSourceActivity,
                 KotatsuContinueEntry(
@@ -720,7 +725,9 @@ class ExploreSourceActivity : AppCompatActivity() {
                 holder.metadataJob = lifecycleScope.launch {
                     val count = try {
                         chapterCountSemaphore.withPermit {
-                            parser.getMetadata(item.link, item.extra, item.sManga).chapterCount
+                            withContext(Dispatchers.IO) {
+                                parser.getMetadata(item.link, item.extra, item.sManga).chapterCount
+                            }
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
