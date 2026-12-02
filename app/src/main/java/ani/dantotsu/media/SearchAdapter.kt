@@ -82,6 +82,9 @@ class SearchAdapter(private val activity: SearchActivity, private val type: Sear
         }
 
         binding.searchBar.hint = activity.aniMangaResult.type
+        // This field is edited continuously while results stream in. Never select the
+        // whole query when RecyclerView reattaches/rebinds the header.
+        binding.searchBarText.setSelectAllOnFocus(false)
         if (PrefManager.getVal(PrefName.Incognito)) {
             val startIconDrawableRes = R.drawable.ic_incognito_24
             val startIconDrawable: Drawable? =
