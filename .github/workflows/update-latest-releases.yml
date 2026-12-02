@@ -1,0 +1,78 @@
+name: Update Rolling Flavor Releases
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kujaku-rolling-release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  update-latest:
+    name: Update latest flavor release
+    if: startsWith(github.event.release.tag_name, 'beta-v') || startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the published release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+
+      - name: Prepare rolling release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$SOURCE_TAG" == beta-v* ]]; then
+            FLAVOR="Beta"
+            ALIAS_TAG="beta-latest"
+            PRERELEASE="true"
+          elif [[ "$SOURCE_TAG" == v* ]]; then
+            FLAVOR="Stable"
+            ALIAS_TAG="stable-latest"
+            PRERELEASE="false"
+          else
+            echo "Ignoring unsupported release tag: $SOURCE_TAG"
+            exit 0
+          fi
+
+          VERSION="${SOURCE_TAG#beta-v}"
+          if [[ "$SOURCE_TAG" == v* ]]; then VERSION="${SOURCE_TAG#v}"; fi
+          SOURCE_SHA="$(git rev-list -n 1 "$SOURCE_TAG")"
+          git tag -f "$ALIAS_TAG" "$SOURCE_SHA"
+          git push origin "refs/tags/$ALIAS_TAG" --force
+
+          ASSET_DIR="$RUNNER_TEMP/rolling-release-assets"
+          mkdir -p "$ASSET_DIR"
+          gh release download "$SOURCE_TAG" --dir "$ASSET_DIR"
+          if ! find "$ASSET_DIR" -maxdepth 1 -type f | grep -q .; then
+            echo "::error::The published $FLAVOR release has no downloadable assets."
+            exit 1
+          fi
+
+          gh release view "$SOURCE_TAG" --json body --jq .body > "$RUNNER_TEMP/rolling-release-notes.md"
+          RELEASE_TITLE="Kujaku $FLAVOR • $VERSION"
+
+          if gh release view "$ALIAS_TAG" >/dev/null 2>&1; then
+            if [[ "$PRERELEASE" == "true" ]]; then
+              gh release edit "$ALIAS_TAG" --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --prerelease
+            else
+              gh release edit "$ALIAS_TAG" --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --latest
+            fi
+          else
+            if [[ "$PRERELEASE" == "true" ]]; then
+              gh release create "$ALIAS_TAG" "$ASSET_DIR"/* --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --prerelease
+            else
+              gh release create "$ALIAS_TAG" "$ASSET_DIR"/* --title "$RELEASE_TITLE" --notes-file "$RUNNER_TEMP/rolling-release-notes.md" --latest
+            fi
+            exit 0
+          fi
+
+          gh release upload "$ALIAS_TAG" "$ASSET_DIR"/* --clobber
