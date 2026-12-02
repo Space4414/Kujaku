@@ -152,6 +152,7 @@ class MediaAdaptor(
                 if (animateItems) setAnimation(activity, b.root)
                 val media = mediaList?.get(position)
                 if (media != null) {
+                    bindAdultBadge(b.itemCompactCard, media.isAdult && media.manga != null)
                     b.itemCompactImage.loadImage(media.cover)
                     blurImage(b.itemCompactBanner, media.banner ?: media.cover)
                     b.itemCompactOngoing.isVisible =
