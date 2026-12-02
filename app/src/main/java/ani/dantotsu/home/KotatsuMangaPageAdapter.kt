@@ -116,7 +116,8 @@ class KotatsuMangaPageAdapter(
             trending.trendingViewPager.adapter = MediaAdaptor(
                 if (PrefManager.getVal(PrefName.SmallView)) 3 else 2,
                 banners, activity, viewPager = trending.trendingViewPager,
-                sourceIconUrl = faviconUrl, animateItems = !performanceMode && Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
+                sourceIconUrl = faviconUrl, animateItems = !performanceMode && Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1,
+                kotatsuSourceKey = sourceKey,
             )
             trending.trendingViewPager.offscreenPageLimit = if (performanceMode || Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1) 1 else 3
             trending.trendingViewPager.getChildAt(0).overScrollMode = RecyclerView.OVER_SCROLL_NEVER
@@ -162,7 +163,7 @@ class KotatsuMangaPageAdapter(
         if (!visible) return
         (title as? android.widget.TextView)?.text = key
         recycler.layoutManager = LinearLayoutManager(activity, LinearLayoutManager.HORIZONTAL, false)
-        recycler.adapter = MediaAdaptor(0, items.toMutableList(), activity, sourceIconUrl = faviconUrl, animateItems = !performanceMode && PrefManager.getVal(PrefName.LayoutAnimations))
+        recycler.adapter = MediaAdaptor(0, items.toMutableList(), activity, sourceIconUrl = faviconUrl, animateItems = !performanceMode && PrefManager.getVal(PrefName.LayoutAnimations), kotatsuSourceKey = sourceKey)
         if (PrefManager.getVal(PrefName.LayoutAnimations) && !performanceMode) {
             recycler.layoutAnimation = LayoutAnimationController(setSlideIn(), 0.25f)
             title.startAnimation(setSlideUp())
