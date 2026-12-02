@@ -1,3 +1,5 @@
+@file:OptIn(org.koitharu.kotatsu.parsers.DirectParsersAccess::class)
+
 package ani.dantotsu.parsers
 
 import ani.dantotsu.App
