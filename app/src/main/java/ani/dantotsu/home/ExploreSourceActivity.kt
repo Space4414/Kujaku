@@ -344,7 +344,7 @@ class ExploreSourceActivity : AppCompatActivity() {
         val featuredSort = pages.first
         val loadedPages = pages.second
         sourcePageAdapter.submit(
-            featuredItems = loadedPages[featuredSort].orEmpty(),
+            featuredItems = featuredSort?.let { loadedPages[it].orEmpty() }.orEmpty(),
             popularItems = available.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }?.let { loadedPages[it].orEmpty() }.orEmpty(),
             latestItems = SortOrder.UPDATED.takeIf { it in available }?.let { loadedPages[it].orEmpty() }.orEmpty(),
             recentlyAddedItems = available.firstOrNull { it == SortOrder.ADDED || it == SortOrder.NEWEST }?.let { loadedPages[it].orEmpty() }.orEmpty(),
