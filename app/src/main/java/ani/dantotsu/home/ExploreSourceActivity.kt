@@ -782,6 +782,24 @@ class ExploreSourceActivity : AppCompatActivity() {
                 visibility = android.view.View.GONE
             }
             binding.itemCompactCard.addView(sourceBadge)
+            if (parser.isNSFW) {
+                val adultBadge = TextView(this@ExploreSourceActivity).apply {
+                    text = "18+"
+                    textSize = 10f
+                    setTypeface(typeface, Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                    setTextColor(android.graphics.Color.WHITE)
+                    background = rounded(color(com.google.android.material.R.attr.colorError), dp(9))
+                    contentDescription = "18+ adult content"
+                    elevation = dp(10).toFloat()
+                }
+                binding.itemCompactCard.addView(
+                    adultBadge,
+                    FrameLayout.LayoutParams(dp(34), dp(24), Gravity.TOP or Gravity.END).apply {
+                        setMargins(0, dp(6), dp(6), 0)
+                    },
+                )
+            }
             return Holder(binding, sourceBadge)
         }
 
