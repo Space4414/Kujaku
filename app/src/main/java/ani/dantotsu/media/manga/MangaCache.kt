@@ -19,6 +19,7 @@ import java.io.File
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.FileOutputStream
 
 class ImageData private constructor(
@@ -26,7 +27,11 @@ class ImageData private constructor(
     val source: HttpSource?,
     private val kotatsuRequest: KotatsuRequest?,
 ) {
-    private data class KotatsuRequest(val client: OkHttpClient, val request: Request)
+    private data class KotatsuRequest(
+        val client: OkHttpClient,
+        val request: Request,
+        val requestExecutor: suspend (OkHttpClient, Request) -> Response,
+    )
 
     constructor(page: Page, source: HttpSource) : this(page, source, null)
 
@@ -36,7 +41,7 @@ class ImageData private constructor(
     ): Bitmap? = withContext(Dispatchers.IO) {
         try {
             val response = kotatsuRequest?.let { request ->
-                request.client.newCall(request.request).execute()
+                request.requestExecutor(request.client, request.request)
             } ?: run {
                 val source = httpSource ?: return@withContext null
                 source.getImage(page)
@@ -79,9 +84,10 @@ class ImageData private constructor(
             imageUrl: String,
             headers: Headers,
             client: OkHttpClient,
+            requestExecutor: suspend (OkHttpClient, Request) -> Response,
         ): ImageData {
             val request = Request.Builder().url(imageUrl).headers(headers).build()
-            return ImageData(page, null, KotatsuRequest(client, request))
+            return ImageData(page, null, KotatsuRequest(client, request, requestExecutor))
         }
     }
 }
