@@ -181,9 +181,9 @@ class KotatsuMangaParser(
                         imageUrl = imageUrl,
                         headers = headers,
                         client = downloadClient,
-                    requestExecutor = { client, request ->
-                        retryVerification { client.newCall(request).execute() }
-                    },
+                        requestExecutor = { client, request ->
+                            retryVerification { client.newCall(request).execute() }
+                        },
                     ),
                 )
 
