@@ -8,6 +8,11 @@ on:
         required: false
         type: string
         default: ''
+      source_ref:
+        description: 'Optional branch, tag, or commit to build (blank uses the selected workflow ref)'
+        required: false
+        type: string
+        default: ''
       release_notes:
         description: 'Optional notes for this Beta release'
         required: false
@@ -34,6 +39,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.source_ref || github.ref }}
           fetch-depth: 0
 
       - name: Set up JDK 17
