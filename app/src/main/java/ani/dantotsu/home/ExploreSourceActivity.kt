@@ -393,7 +393,31 @@ class ExploreSourceActivity : AppCompatActivity() {
 
             val lastRefresh = PrefManager.getCustomVal(sourceCacheKey + "_refreshed_at", 0L)
             val cacheIsFresh = System.currentTimeMillis() - lastRefresh < KotatsuMangaPageAdapter.CACHE_TTL
-            if (!forceRefresh && hasCachedFeed && cacheIsFresh) return
+            if (!forceRefresh && hasCachedFeed && cacheIsFresh) {
+                // Paint the cached feed immediately, but still perform one lightweight
+                // catalogue request after the user opens this source. This is what lets
+                // sources that require Cloudflare show verification on source entry,
+                // rather than during Explore's background favicon loading.
+                val probeSort = featured ?: sorts.first()
+                val freshFeatured = withContext(Dispatchers.IO) {
+                    parser.getList(0, probeSort, MangaListFilter.EMPTY)
+                }
+                if (freshFeatured.isNotEmpty()) {
+                    withContext(Dispatchers.IO) {
+                        KotatsuMangaPageAdapter.writeCached(sourceCacheKey, probeSort, freshFeatured)
+                        PrefManager.setCustomVal(sourceCacheKey + "_refreshed_at", System.currentTimeMillis())
+                    }
+                    val refreshed = cachedPages.toMutableMap().apply { put(probeSort, freshFeatured) }
+                    sourcePageAdapter.submit(
+                        featuredItems = featured?.let { refreshed[it].orEmpty() }.orEmpty(),
+                        popularItems = popular?.let { refreshed[it].orEmpty() }.orEmpty(),
+                        latestItems = latest?.let { refreshed[it].orEmpty() }.orEmpty(),
+                        recentlyAddedItems = added?.let { refreshed[it].orEmpty() }.orEmpty(),
+                        highestRatedItems = rated?.let { refreshed[it].orEmpty() }.orEmpty(),
+                    )
+                }
+                return
+            }
 
             val freshPages = withContext(Dispatchers.IO) {
                 val loaded = linkedMapOf<SortOrder, List<ShowResponse>>()
