@@ -67,14 +67,23 @@ class KotatsuMangaLoaderContext(
             // WebView cookie store rather than OkHttp's jar. Import it before requests.
             syncWebViewCookies(chain.request().url.toString())
             val response = chain.proceed(chain.request())
-            val challenge = response.header("cf-mitigated") == "challenge" ||
-                ((response.code == 403 || response.code == 429 || response.code == 503) &&
-                    response.peekBody(65536).string().let {
-                        it.contains("challenge-platform", true) ||
-                            it.contains("cf-chl-", true) ||
-                            it.contains("Just a moment", true) ||
-                            it.contains("Enable JavaScript and cookies", true)
-                    })
+            // Cloudflare frequently serves its interstitial as HTTP 200, not only
+            // 403/429/503. Inspect a bounded HTML preview on every response so those
+            // pages are not mistaken for a valid (but empty) catalogue or chapter.
+            val bodyPreview = runCatching { response.peekBody(96 * 1024).string() }.getOrDefault("")
+            val challenge = response.header("cf-mitigated").equals("challenge", ignoreCase = true) ||
+                bodyPreview.containsAny(
+                    "challenge-platform",
+                    "cdn-cgi/challenge-platform",
+                    "cf-chl-",
+                    "__cf_chl",
+                    "cf-turnstile",
+                    "turnstile",
+                    "Just a moment",
+                    "Performing security verification",
+                    "Enable JavaScript and cookies",
+                    "Verify you are human",
+                )
             if (!challenge) return@addInterceptor response
             response.close()
             if (!allowBrowserVerification) throw KotatsuVerificationRequired()
@@ -303,6 +312,9 @@ class KotatsuMangaLoaderContext(
         }
         if (cookies.isNotEmpty()) networkHelper.cookieJar.saveFromResponse(target, cookies)
     }
+
+    private fun String.containsAny(vararg markers: String): Boolean =
+        markers.any { contains(it, ignoreCase = true) }
 
     private fun matchesInterceptionFilter(script: String?, requestUrl: String): Boolean {
         if (script.isNullOrBlank()) return true
