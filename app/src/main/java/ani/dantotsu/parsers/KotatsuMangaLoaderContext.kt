@@ -383,6 +383,10 @@ class KotatsuMangaLoaderContext(
         // Kotatsu may issue several requests together (catalogue, filters and icons).
         // Serialize challenges so they cannot overwrite the single pending callback
         // or launch multiple verification Activities on top of one another.
+        val verificationStartedAt = SystemClock.elapsedRealtime()
+        val targetLabel = runCatching { url.toHttpUrl() }.getOrNull()
+            ?.let { "${it.host}${it.encodedPath}" } ?: "unknown-host"
+        Logger.log("Kotatsu verification started: $targetLabel")
         verificationLock.withLock {
             // A clearance cookie may be stale or explicitly rejected by Cloudflare.
             // Its presence alone must never suppress the verification UI. Only reuse a
@@ -415,13 +419,30 @@ class KotatsuMangaLoaderContext(
                         latch.countDown()
                     }
                 }
-                if (!latch.await(120, TimeUnit.SECONDS) || !verified.get()) {
+                val deadline = SystemClock.elapsedRealtime() + 120_000L
+                var signalled = false
+                while (!signalled && SystemClock.elapsedRealtime() < deadline) {
+                    signalled = latch.await(500, TimeUnit.MILLISECONDS)
+                    if (Thread.currentThread().isInterrupted) {
+                        Logger.log("Kotatsu verification interrupted: $targetLabel")
+                        throw InterruptedException("Kotatsu verification wait interrupted")
+                    }
+                }
+                if (!signalled || !verified.get()) {
+                    Logger.log(
+                        "Kotatsu verification cancelled or timed out: $targetLabel, " +
+                            "elapsed=${SystemClock.elapsedRealtime() - verificationStartedAt}ms"
+                    )
                     throw KotatsuVerificationCancelled()
                 }
                 // Import the newly issued clearance cookie before retrying the source
                 // request, then record when this host's challenge was actually solved.
                 syncWebViewCookies(url)
                 verifiedHosts[host] = SystemClock.elapsedRealtime()
+                Logger.log(
+                    "Kotatsu verification completed: $targetLabel, " +
+                        "elapsed=${SystemClock.elapsedRealtime() - verificationStartedAt}ms"
+                )
                 // The upstream contract is Nothing. Retry must occur at the caller.
                 throw KotatsuVerificationComplete()
             } finally {
