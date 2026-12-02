@@ -43,7 +43,7 @@ class ImageData private constructor(
             }
             response.use { result ->
                 if (!result.isSuccessful) {
-                    Logger.log("Image request failed: " + result.code + " " + result.message)
+                    Logger.log("Image request failed: HTTP ${result.code} ${result.message} ${result.request.url} (referer=${result.request.header(\"Referer\")}, content-type=${result.header(\"Content-Type\")})")
                     return@withContext null
                 }
                 val body = result.body ?: run {
