@@ -23,6 +23,7 @@ import uy.kohesive.injekt.api.get
 import java.util.concurrent.atomic.AtomicReference
 
 class KotatsuVerificationComplete : RuntimeException()
+class KotatsuVerificationCancelled : RuntimeException()
 
 class KotatsuVerificationActivity : Activity() {
     private var completed = false
