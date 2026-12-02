@@ -239,16 +239,16 @@ class KotatsuMangaParser(
                 if (domain.removePrefix("www.").equals("manhwa18.cc", ignoreCase = true)) {
                     absoluteUrl(chapterUrl).toHttpUrl().toString()
                 } else {
-                val sourceUrl = if (
-                    domain.startsWith("http://", ignoreCase = true) ||
-                    domain.startsWith("https://", ignoreCase = true)
-                ) domain else "https://$domain"
-                sourceUrl.toHttpUrl().newBuilder()
-                    .encodedPath("/")
-                    .query(null)
-                    .fragment(null)
-                    .build()
-                    .toString()
+                    val sourceUrl = if (
+                        domain.startsWith("http://", ignoreCase = true) ||
+                        domain.startsWith("https://", ignoreCase = true)
+                    ) domain else "https://$domain"
+                    sourceUrl.toHttpUrl().newBuilder()
+                        .encodedPath("/")
+                        .query(null)
+                        .fragment(null)
+                        .build()
+                        .toString()
                 }
             }.getOrNull()
 
