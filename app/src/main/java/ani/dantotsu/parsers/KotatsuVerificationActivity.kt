@@ -27,6 +27,7 @@ class KotatsuVerificationCancelled : RuntimeException()
 
 class KotatsuVerificationActivity : Activity() {
     private var completed = false
+    private var pageLoaded = false
     private lateinit var status: TextView
     private lateinit var web: WebView
     private lateinit var targetUrl: String
@@ -72,6 +73,7 @@ class KotatsuVerificationActivity : Activity() {
         }
         web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                pageLoaded = false
                 persistCookies(url, cookieManager)
                 status.text = "Waiting for the website to finish its security check…"
             }
@@ -82,10 +84,11 @@ class KotatsuVerificationActivity : Activity() {
                     .orEmpty()
                     .split(";")
                     .any { it.trim().startsWith("cf_clearance=") }
+                pageLoaded = true
                 status.text = if (hasClearance) {
-                    "Verification detected. Tap Continue to return to Kujaku."
+                    "Verification cookie detected. Tap Continue to return to Kujaku."
                 } else {
-                    "If a security check appears, complete it first. Tap Continue once the page has loaded."
+                    "Page loaded. If a security check is visible, complete it first, then tap Continue."
                 }
             }
         }
@@ -101,19 +104,25 @@ class KotatsuVerificationActivity : Activity() {
             backgroundTintList = ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorPrimary))
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnPrimary))
             setOnClickListener {
-                cookieManager.flush()
-                val cookieUrl = web.url ?: targetUrl
-                persistCookies(cookieUrl, cookieManager)
-                val hasClearance = cookieManager.getCookie(cookieUrl)
-                    .orEmpty()
-                    .split(";")
-                    .any { it.trim().startsWith("cf_clearance=") }
-                if (!hasClearance) {
-                    status.text = "Cloudflare has not issued a clearance cookie yet. Finish the check and try again."
+                if (!pageLoaded) {
+                    status.text = "Please wait until the page finishes loading."
                     return@setOnClickListener
                 }
-                completed = true
-                finish()
+                // CookieManager may not expose cf_clearance immediately after a redirect.
+                // Inspect the rendered page; OkHttp remains responsible for rejecting an
+                // unverified session and requesting another challenge when necessary.
+                val challengeCheck = "(function(){var t=((document.title||'')+' '+(document.body&&document.body.innerText||'')).toLowerCase();var m=['just a moment','performing security verification','verify you are human','checking your browser','enable javascript and cookies'];return m.some(function(x){return t.indexOf(x)>=0;});})()"
+                web.evaluateJavascript(challengeCheck) { result ->
+                    if (result == "true") {
+                        status.text = "The security check is still showing. Complete it, wait for the page to change, then tap Continue."
+                        return@evaluateJavascript
+                    }
+                    cookieManager.flush()
+                    val cookieUrl = web.url ?: targetUrl
+                    persistCookies(cookieUrl, cookieManager)
+                    completed = true
+                    finish()
+                }
             }
         }
 
