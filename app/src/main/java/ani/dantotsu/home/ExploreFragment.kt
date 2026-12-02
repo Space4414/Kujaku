@@ -127,7 +127,11 @@ class ExploreFragment : Fragment() {
             sources.forEach { source ->
                 if (faviconUrls[source.name].isNullOrBlank()) {
                     val favicon = withContext(Dispatchers.IO) {
-                        runCatching { KotatsuMangaParser(source).getFaviconUrl() }.getOrNull()
+                        // Source-tile favicons are optional background work. Never launch
+                        // Cloudflare verification while the user is merely viewing Explore.
+                        runCatching {
+                            KotatsuMangaParser(source, allowBrowserVerification = false).getFaviconUrl()
+                        }.getOrNull()
                     }
                     if (!favicon.isNullOrBlank()) {
                         faviconUrls[source.name] = favicon
