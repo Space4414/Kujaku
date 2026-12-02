@@ -363,6 +363,9 @@ class ExploreSourceActivity : AppCompatActivity() {
         if (refreshingSourceHome) return
         refreshingSourceHome = true
         try {
+            // Rebuild Kujaku's shared source registry off the UI thread before
+            // mapping cached/source results into native Media cards.
+            withContext(Dispatchers.IO) { MangaSources.refreshKotatsuSources() }
             val available = withContext(Dispatchers.IO) { parser.availableSortOrders }
             val popular = available.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }
             val latest = SortOrder.UPDATED.takeIf { it in available }
