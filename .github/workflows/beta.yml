@@ -119,10 +119,8 @@ jobs:
             echo "This is a pre-release build for testing."
           } > beta-changelog.md
 
-      - name: Move beta-latest tag to this build
+      - name: Push versioned Beta tag
         run: |
-          git tag -f beta-latest "$GITHUB_SHA"
-          git push origin refs/tags/beta-latest --force
           git tag "$RELEASE_TAG" "$GITHUB_SHA"
           git push origin "refs/tags/$RELEASE_TAG"
 
