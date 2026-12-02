@@ -101,10 +101,14 @@ class SearchAdapter(private val activity: SearchActivity, private val type: Sear
         binding.searchBarText.removeTextChangedListener(textWatcher)
         val currentQuery = binding.searchBarText.text?.toString().orEmpty()
         val restoredQuery = activity.aniMangaResult.search.orEmpty()
-        if (currentQuery != restoredQuery) {
-            val selection = binding.searchBarText.selectionStart.coerceIn(0, restoredQuery.length)
+        // Never replace the EditText contents while the user is typing. RecyclerView can
+        // rebind this header as search results arrive; setText() during that rebind resets
+        // composing text/selection and makes consecutive keystrokes overwrite each other.
+        // The TextWatcher keeps the model in sync while focused, so restoration is only
+        // needed when the field is not actively being edited.
+        if (currentQuery != restoredQuery && !binding.searchBarText.hasFocus()) {
             binding.searchBarText.setText(restoredQuery)
-            binding.searchBarText.setSelection(selection)
+            binding.searchBarText.setSelection(restoredQuery.length)
         }
 
         binding.searchAdultCheck.isChecked = adult
