@@ -326,7 +326,7 @@ class ExploreSourceActivity : AppCompatActivity() {
                 val favicon = withContext(Dispatchers.IO) {
                     runCatching { KotatsuMangaParser(source).getFaviconUrl() }.getOrNull()
                 }
-                if (icon.tag == source.name && !favicon.isNullOrBlank()) {
+                if (icon.tag == source.name && favicon?.isNotBlank() == true) {
                     Glide.with(icon).load(favicon).centerInside().into(icon)
                 }
             }
