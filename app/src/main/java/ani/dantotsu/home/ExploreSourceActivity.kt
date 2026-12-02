@@ -94,6 +94,10 @@ class ExploreSourceActivity : AppCompatActivity() {
         val sourceName = intent.getStringExtra(EXTRA_SOURCE_NAME) ?: run { finish(); return }
         val source = KotatsuSources.source(sourceName) ?: run { finish(); return }
         parser = KotatsuMangaParser(source)
+        // Reuse the favicon fetched safely on the Explore grid. A favicon is optional
+        // decoration and must not be able to launch a Cloudflare challenge by itself.
+        sourceFaviconUrl = PrefManager.getCustomVal("kotatsu_source_favicon_$sourceName", "")
+            .takeIf { it.isNotBlank() }
         activeQuery = intent.getStringExtra(EXTRA_QUERY).orEmpty()
         pendingOpenLink = intent.getStringExtra(EXTRA_OPEN_LINK)
         selectedSort = SortOrder.UPDATED
@@ -235,7 +239,7 @@ class ExploreSourceActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(24))
         }
         sourcePageAdapter = KotatsuMangaPageAdapter(
-            activity = this, parser = parser, sourceKey = sourceName, faviconUrl = null,
+            activity = this, parser = parser, sourceKey = sourceName, faviconUrl = sourceFaviconUrl,
             onSearch = { showBrowseScreen(); searchInput.requestFocus() },
             onSort = { order -> selectedSort = order; refreshSortLabel(); showBrowseScreen() },
             onFilters = { showBrowseScreen(); showFilterDialog() },
@@ -267,9 +271,6 @@ class ExploreSourceActivity : AppCompatActivity() {
                 // Render cached discovery data before doing optional source-icon network work.
                 loadSourceHome()
                 if (activeQuery.isNotBlank() || pendingOpenLink != null) showBrowseScreen()
-                sourceFaviconUrl = withContext(Dispatchers.IO) {
-                    runCatching { parser.getFaviconUrl() }.getOrNull()
-                }
                 sourcePageAdapter.setFavicon(sourceFaviconUrl)
             } else {
                 // The classic catalogue does not need a favicon or discovery feed.
@@ -285,16 +286,9 @@ class ExploreSourceActivity : AppCompatActivity() {
     }
 
     private fun loadSourceFavicon() {
-        if (faviconLoading || sourceFaviconUrl != null) return
-        faviconLoading = true
-        lifecycleScope.launch {
-            val favicon = withContext(Dispatchers.IO) {
-                runCatching { parser.getFaviconUrl() }.getOrNull()
-            }
-            sourceFaviconUrl = favicon
-            resultsAdapter.setSourceFavicon(favicon)
-            faviconLoading = false
-        }
+        // Do not retry favicon discovery here. The Explore grid performs this optional
+        // request without browser verification and persists successful results.
+        if (sourceFaviconUrl != null) resultsAdapter.setSourceFavicon(sourceFaviconUrl)
     }
 
     private fun showSourcePicker() {
