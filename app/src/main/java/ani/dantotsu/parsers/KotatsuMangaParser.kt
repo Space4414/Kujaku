@@ -3,6 +3,7 @@
 package ani.dantotsu.parsers
 
 import ani.dantotsu.App
+import android.os.SystemClock
 import ani.dantotsu.FileUrl
 import ani.dantotsu.media.manga.ImageData
 import ani.dantotsu.media.manga.MangaCache
@@ -152,17 +153,31 @@ class KotatsuMangaParser(
         mangaLink: String,
         extra: Map<String, String>?,
         sManga: SManga,
-    ): List<MangaChapter> = try {
-        withContext(Dispatchers.IO) { retryVerification {
-            val details = kotatsuParser.getDetails(toKotatsuManga(mangaLink, extra, sManga))
-            updateSManga(sManga, details)
-            details.chapters.orEmpty().map(::toKujakuChapter)
+    ): List<MangaChapter> {
+        val startedAt = SystemClock.elapsedRealtime()
+        return try {
+            withContext(Dispatchers.IO) {
+                retryVerification {
+                    val details = kotatsuParser.getDetails(toKotatsuManga(mangaLink, extra, sManga))
+                    updateSManga(sManga, details)
+                    details.chapters.orEmpty().map(::toKujakuChapter).also { chapters ->
+                        Logger.log(
+                            "Kotatsu chapter load: ${kotatsuSource.name}, ${chapters.size} chapters, " +
+                                "${SystemClock.elapsedRealtime() - startedAt}ms"
+                        )
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Logger.log(
+                "Kotatsu chapter load failed: ${kotatsuSource.name} after " +
+                    "${SystemClock.elapsedRealtime() - startedAt}ms"
+            )
+            Logger.log(error)
+            emptyList()
         }
-    } } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        Logger.log(error)
-        emptyList()
     }
 
     override suspend fun loadImages(chapterLink: String, sChapter: SChapter): List<MangaImage> = try {
