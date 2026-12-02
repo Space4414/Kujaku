@@ -105,7 +105,7 @@ class MediaAdaptor(
                 val media = mediaList?.getOrNull(position)
                 if (media != null) {
                     bindSourceBadge(b.itemCompactCard, sourceIconUrl)
-                    bindAdultBadge(b.itemCompactCard, media.isAdult)
+                    bindAdultBadge(b.itemCompactCard, media.isAdult && media.manga != null)
                     b.itemCompactImage.loadImage(media.cover)
                     b.itemCompactScoreBG.isVisible = media.meanScore != null || media.userScore != 0
                     b.itemCompactOngoing.isVisible =
