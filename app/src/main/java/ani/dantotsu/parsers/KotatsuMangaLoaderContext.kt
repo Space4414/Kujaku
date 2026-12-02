@@ -31,6 +31,9 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.MediaType.Companion.toMediaType
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
+import org.koitharu.kotatsu.parsers.ParsersBundle
+import org.koitharu.kotatsu.parsers.DirectParsersAccess
+import org.koitharu.kotatsu.parsers.core.ParsersBundleImpl
 import org.koitharu.kotatsu.parsers.MangaParser as KotatsuParser
 import org.koitharu.kotatsu.parsers.bitmap.Bitmap as ParserBitmap
 import org.koitharu.kotatsu.parsers.bitmap.Rect as ParserRect
@@ -56,11 +59,15 @@ import kotlin.concurrent.withLock
 class KotatsuVerificationRequired : RuntimeException()
 
 /** Bridges Kotatsu parsers to Kujaku's shared networking, preferences and Android bitmap APIs. */
+@OptIn(DirectParsersAccess::class)
 class KotatsuMangaLoaderContext(
     context: Context,
     private val allowBrowserVerification: Boolean = true,
 ) : MangaLoaderContext() {
     private val appContext = context.applicationContext
+    // This app ships the parser bundle inside its APK; expose that bundle through the
+    // context API introduced by newer Kotatsu Parsers Redo versions.
+    override val parsers: ParsersBundle = ParsersBundleImpl
     private val networkHelper = Injekt.get<NetworkHelper>()
 
     override val httpClient = networkHelper.client.newBuilder()
