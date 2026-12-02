@@ -105,7 +105,7 @@ class KotatsuMangaPageAdapter(
                 override fun onPageSelected(position: Int) {
                     super.onPageSelected(position)
                     autoAdvance?.let(handler::removeCallbacks)
-                    if (!performanceMode && PrefManager.getVal(PrefName.TrendingScroller) && banners.size > 1) {
+                    if (PrefManager.getVal(PrefName.TrendingScroller) && banners.size > 1) {
                         autoAdvance = Runnable {
                             if (boundTrending === trending && trending.trendingViewPager.adapter != null) {
                                 trending.trendingViewPager.currentItem =

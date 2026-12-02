@@ -247,7 +247,9 @@ class ExploreSourceActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val availableSorts = withContext(Dispatchers.IO) { parser.availableSortOrders }
             selectedSort = availableSorts.firstOrNull { it == SortOrder.UPDATED } ?: availableSorts.firstOrNull() ?: SortOrder.UPDATED
-            sourceFaviconUrl = runCatching { parser.getFaviconUrl() }.getOrNull()
+            sourceFaviconUrl = withContext(Dispatchers.IO) {
+                runCatching { parser.getFaviconUrl() }.getOrNull()
+            }
             sourcePageAdapter.setFavicon(sourceFaviconUrl)
             loadSourceHome()
             if (!useDiscoveryLayout) { refreshSortLabel(); loadPage(reset = true) }
@@ -299,7 +301,9 @@ class ExploreSourceActivity : AppCompatActivity() {
             }
             content.addView(row)
             lifecycleScope.launch {
-                val favicon = runCatching { KotatsuMangaParser(source).getFaviconUrl() }.getOrNull()
+                val favicon = withContext(Dispatchers.IO) {
+                    runCatching { KotatsuMangaParser(source).getFaviconUrl() }.getOrNull()
+                }
                 if (icon.tag == source.name && !favicon.isNullOrBlank()) {
                     Glide.with(icon).load(favicon).centerInside().into(icon)
                 }
@@ -321,30 +325,35 @@ class ExploreSourceActivity : AppCompatActivity() {
 
     private suspend fun loadSourceHome() {
         withContext(Dispatchers.IO) { MangaSources.refreshKotatsuSources() }
-        val available = withContext(Dispatchers.IO) { parser.availableSortOrders }
-        val popularSort = available.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }
-        val latestSort = SortOrder.UPDATED.takeIf { it in available }
-        val addedSort = available.firstOrNull { it == SortOrder.ADDED || it == SortOrder.NEWEST }
-        val ratedSort = SortOrder.RATING.takeIf { it in available }
-        val featuredSort = popularSort ?: latestSort ?: available.first()
-        val sorts = listOfNotNull(featuredSort, popularSort, latestSort, addedSort, ratedSort).distinct()
-        val pages = linkedMapOf<SortOrder, List<ShowResponse>>()
-        sorts.forEach { sort ->
-            pages[sort] = runCatching { parser.getList(0, sort, MangaListFilter.EMPTY) }
-                .getOrElse { ani.dantotsu.util.Logger.log(it); emptyList() }
+        val (available, pages) = withContext(Dispatchers.IO) {
+            val availableSorts = parser.availableSortOrders
+            val popular = availableSorts.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }
+            val latest = SortOrder.UPDATED.takeIf { it in availableSorts }
+            val added = availableSorts.firstOrNull { it == SortOrder.ADDED || it == SortOrder.NEWEST }
+            val rated = SortOrder.RATING.takeIf { it in availableSorts }
+            val featured = popular ?: latest ?: availableSorts.firstOrNull()
+            val requestedSorts = listOfNotNull(featured, popular, latest, added, rated).distinct()
+            val loadedPages = linkedMapOf<SortOrder, List<ShowResponse>>()
+            requestedSorts.forEach { sort ->
+                loadedPages[sort] = runCatching { parser.getList(0, sort, MangaListFilter.EMPTY) }
+                    .getOrElse { ani.dantotsu.util.Logger.log(it); emptyList() }
+            }
+            availableSorts to (featured to loadedPages)
         }
+        val featuredSort = pages.first
+        val loadedPages = pages.second
         sourcePageAdapter.submit(
-            featuredItems = pages[featuredSort].orEmpty(),
-            popularItems = popularSort?.let { pages[it].orEmpty() }.orEmpty(),
-            latestItems = latestSort?.let { pages[it].orEmpty() }.orEmpty(),
-            recentlyAddedItems = addedSort?.let { pages[it].orEmpty() }.orEmpty(),
-            highestRatedItems = ratedSort?.let { pages[it].orEmpty() }.orEmpty(),
+            featuredItems = loadedPages[featuredSort].orEmpty(),
+            popularItems = available.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }?.let { loadedPages[it].orEmpty() }.orEmpty(),
+            latestItems = SortOrder.UPDATED.takeIf { it in available }?.let { loadedPages[it].orEmpty() }.orEmpty(),
+            recentlyAddedItems = available.firstOrNull { it == SortOrder.ADDED || it == SortOrder.NEWEST }?.let { loadedPages[it].orEmpty() }.orEmpty(),
+            highestRatedItems = SortOrder.RATING.takeIf { it in available }?.let { loadedPages[it].orEmpty() }.orEmpty(),
         )
     }
 
     private fun loadFilterOptions() {
         lifecycleScope.launch {
-            runCatching { parser.getFilterOptions() }
+            runCatching { withContext(Dispatchers.IO) { parser.getFilterOptions() } }
                 .onSuccess { filterOptions = it; refreshFilterLabel() }
         }
     }
@@ -367,8 +376,10 @@ class ExploreSourceActivity : AppCompatActivity() {
                 tagsExclude = excludedTags.toSet(),
                 states = selectedStates.toSet(),
             )
+            val requestedOffset = pageOffset
+            val requestedSort = selectedSort
             val page = runCatching {
-                parser.getList(pageOffset, selectedSort, filter)
+                withContext(Dispatchers.IO) { parser.getList(requestedOffset, requestedSort, filter) }
             }.getOrElse {
                 ani.dantotsu.util.Logger.log(it)
                 emptyList()
