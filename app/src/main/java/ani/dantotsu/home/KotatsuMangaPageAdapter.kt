@@ -8,6 +8,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LayoutAnimationController
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -72,6 +77,7 @@ class KotatsuMangaPageAdapter(
     private var pageCallback: ViewPager2.OnPageChangeCallback? = null
     private var boundTrending: LayoutTrendingBinding? = null
     private var autoAdvance: Runnable? = null
+    private var submitJob: Job? = null
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageHolder {
         return PageHolder(ItemMangaPageBinding.inflate(LayoutInflater.from(parent.context), parent, false))
@@ -184,13 +190,28 @@ class KotatsuMangaPageAdapter(
     }
 
     fun submit(featuredItems: List<ShowResponse>, popularItems: List<ShowResponse>, latestItems: List<ShowResponse>, recentlyAddedItems: List<ShowResponse>, highestRatedItems: List<ShowResponse>) {
-        featured = toMedia(featuredItems)
-        sections.clear()
-        sections["Popular"] = toMedia(popularItems)
-        sections["Latest updates"] = toMedia(latestItems)
-        sections["Recently added"] = toMedia(recentlyAddedItems)
-        sections["Highest rated"] = toMedia(highestRatedItems)
-        notifyItemChanged(0)
+        submitJob?.cancel()
+        submitJob = activity.lifecycleScope.launch {
+            // Mapping also persists each source result into Kujaku's parser registry.
+            // Keep that work off the main thread so a large first catalogue load cannot
+            // freeze the Explore screen on lower-memory devices.
+            val mapped = withContext(Dispatchers.IO) {
+                listOf(
+                    toMedia(featuredItems),
+                    toMedia(popularItems),
+                    toMedia(latestItems),
+                    toMedia(recentlyAddedItems),
+                    toMedia(highestRatedItems),
+                )
+            }
+            featured = mapped[0]
+            sections.clear()
+            sections["Popular"] = mapped[1]
+            sections["Latest updates"] = mapped[2]
+            sections["Recently added"] = mapped[3]
+            sections["Highest rated"] = mapped[4]
+            notifyItemChanged(0)
+        }
     }
 
     private fun toMedia(items: List<ShowResponse>): List<Media> {
@@ -230,6 +251,7 @@ class KotatsuMangaPageAdapter(
         super.onViewRecycled(holder)
     }
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        submitJob?.cancel()
         autoAdvance?.let(handler::removeCallbacks)
         pageCallback = null
         boundTrending = null
