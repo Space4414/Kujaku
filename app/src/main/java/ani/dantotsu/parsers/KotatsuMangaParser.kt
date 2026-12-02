@@ -228,7 +228,7 @@ class KotatsuMangaParser(
         val builder = parserHeaders.newBuilder()
 
         if (parserHeaders["User-Agent"].isNullOrBlank()) {
-            builder.header("User-Agent", loaderContext.getDefaultUserAgent())
+            builder.set("User-Agent", loaderContext.getDefaultUserAgent())
         }
 
         if (parserHeaders["Referer"].isNullOrBlank()) {
@@ -247,7 +247,7 @@ class KotatsuMangaParser(
             }.getOrNull()
 
             if (!referer.isNullOrBlank()) {
-                builder.header("Referer", referer)
+                builder.set("Referer", referer)
             }
         }
 
