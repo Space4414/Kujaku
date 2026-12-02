@@ -14,6 +14,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.ImageView
+import android.widget.TextView
+import android.graphics.Color
+import android.graphics.Typeface
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.ContextCompat
@@ -27,6 +30,8 @@ import ani.dantotsu.R
 import ani.dantotsu.blurImage
 import ani.dantotsu.currActivity
 import ani.dantotsu.databinding.ItemMediaCompactBinding
+import ani.dantotsu.home.KotatsuContinueEntry
+import ani.dantotsu.home.KotatsuContinueReading
 import ani.dantotsu.databinding.ItemMediaLargeBinding
 import ani.dantotsu.databinding.ItemMediaPageBinding
 import ani.dantotsu.databinding.ItemMediaPageSmallBinding
@@ -49,6 +54,7 @@ class MediaAdaptor(
     private val fav: Boolean = false,
     private val sourceIconUrl: String? = null,
     private val animateItems: Boolean = true,
+    private val kotatsuSourceKey: String? = null,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -99,6 +105,7 @@ class MediaAdaptor(
                 val media = mediaList?.getOrNull(position)
                 if (media != null) {
                     bindSourceBadge(b.itemCompactCard, sourceIconUrl)
+                    bindAdultBadge(b.itemCompactCard, media.isAdult)
                     b.itemCompactImage.loadImage(media.cover)
                     b.itemCompactScoreBG.isVisible = media.meanScore != null || media.userScore != 0
                     b.itemCompactOngoing.isVisible =
@@ -318,6 +325,39 @@ class MediaAdaptor(
         }
     }
 
+    private fun bindAdultBadge(card: ViewGroup, isAdult: Boolean) {
+        val tag = "kujaku_adult_badge"
+        val existing = card.findViewWithTag<TextView>(tag)
+        if (!isAdult) {
+            existing?.visibility = View.GONE
+            return
+        }
+        val badge = existing ?: TextView(card.context).apply {
+            this.tag = tag
+            text = "18+"
+            textSize = 10f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            val value = android.util.TypedValue()
+            card.context.theme.resolveAttribute(com.google.android.material.R.attr.colorError, value, true)
+            val badgeColor = if (value.resourceId != 0) ContextCompat.getColor(card.context, value.resourceId) else value.data
+            background = GradientDrawable().apply {
+                setColor(badgeColor)
+                cornerRadius = 8 * resources.displayMetrics.density
+            }
+            val density = resources.displayMetrics.density
+            layoutParams = FrameLayout.LayoutParams((34 * density).toInt(), (24 * density).toInt(), Gravity.TOP or Gravity.END).apply {
+                val margin = (6 * density).toInt()
+                setMargins(0, margin, margin, 0)
+            }
+            elevation = 10 * density
+            contentDescription = "18+ adult content"
+            card.addView(this)
+        }
+        badge.visibility = View.VISIBLE
+    }
+
     private fun bindSourceBadge(card: ViewGroup, iconUrl: String?) {
         val tag = "kujaku_kotatsu_source_badge"
         val badge = card.findViewWithTag<ImageView>(tag)
@@ -429,8 +469,31 @@ class MediaAdaptor(
 
     fun clicked(position: Int, itemCompactImage: ImageView?, bitmap: Bitmap? = null) {
         if ((mediaList?.size ?: 0) > position && position != -1) {
-            val media = mediaList?.get(position)
+            val media = mediaList?.get(position) ?: return
             if (bitmap != null) MediaSingleton.bitmap = bitmap
+            if (!kotatsuSourceKey.isNullOrBlank() && media.source?.startsWith("Kotatsu:") == true) {
+                val sourceTitle = media.source!!.removePrefix("Kotatsu:").trim().substringBeforeLast(" (")
+                KotatsuContinueReading.remember(
+                    activity,
+                    KotatsuContinueEntry(
+                        mediaId = media.id,
+                        sourceKey = kotatsuSourceKey,
+                        parserName = media.source!!,
+                        sourceTitle = sourceTitle.ifBlank { kotatsuSourceKey },
+                        title = media.userPreferredName,
+                        cover = media.cover,
+                        description = media.description,
+                        genres = media.tags.toList(),
+                        alternativeTitles = media.synonyms.toList(),
+                        author = media.manga?.author?.name,
+                        status = media.status,
+                        rating = media.meanScore,
+                        chapterCount = media.manga?.totalChapters,
+                        sourceIcon = sourceIconUrl,
+                        isAdult = media.isAdult,
+                    ),
+                )
+            }
             ContextCompat.startActivity(
                 activity,
                 Intent(activity, MediaDetailsActivity::class.java).putExtra(
