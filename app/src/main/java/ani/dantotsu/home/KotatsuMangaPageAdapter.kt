@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.LayoutAnimationController
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -18,6 +19,8 @@ import ani.dantotsu.databinding.ItemMangaPageBinding
 import ani.dantotsu.databinding.LayoutTrendingBinding
 import ani.dantotsu.getThemeColor
 import ani.dantotsu.loadImage
+import ani.dantotsu.setSlideIn
+import ani.dantotsu.setSlideUp
 import ani.dantotsu.media.Author
 import ani.dantotsu.media.Media
 import ani.dantotsu.media.MediaAdaptor
@@ -43,6 +46,24 @@ class KotatsuMangaPageAdapter(
     private val onFilters: () -> Unit,
     private val onSourcePicker: () -> Unit,
 ) : RecyclerView.Adapter<KotatsuMangaPageAdapter.PageHolder>() {
+    companion object {
+        const val CACHE_TTL = 30 * 60 * 1000L
+
+        private fun cacheKey(sourceKey: String, sort: SortOrder) =
+            "kotatsu_discovery_feed_${sourceKey}_${sort.name}"
+
+        @Suppress("UNCHECKED_CAST")
+        fun readCached(sourceKey: String, sort: SortOrder): List<ShowResponse> =
+            runCatching {
+                PrefManager.getNullableCustomVal(cacheKey(sourceKey, sort), null, ArrayList::class.java)
+                    as? ArrayList<ShowResponse>
+            }.getOrNull().orEmpty()
+
+        fun writeCached(sourceKey: String, sort: SortOrder, items: List<ShowResponse>) {
+            PrefManager.setCustomVal(cacheKey(sourceKey, sort), ArrayList(items))
+        }
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private val performanceMode: Boolean
         get() = PrefManager.getVal(PrefName.KotatsuDiscoveryPerformanceMode)
@@ -99,24 +120,30 @@ class KotatsuMangaPageAdapter(
             )
             trending.trendingViewPager.offscreenPageLimit = if (performanceMode || Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1) 1 else 3
             trending.trendingViewPager.getChildAt(0).overScrollMode = RecyclerView.OVER_SCROLL_NEVER
-            if (!performanceMode && Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1) trending.trendingViewPager.setPageTransformer(MediaPageTransformer()) else trending.trendingViewPager.setPageTransformer(null)
+            // Match the Manga tab's page transition in both performance modes.
+            trending.trendingViewPager.setPageTransformer(MediaPageTransformer())
             pageCallback?.let { trending.trendingViewPager.unregisterOnPageChangeCallback(it) }
+            val scheduleAutoAdvance = {
+                autoAdvance?.let(handler::removeCallbacks)
+                if (PrefManager.getVal(PrefName.TrendingScroller) && banners.size > 1) {
+                    autoAdvance = Runnable {
+                        if (boundTrending === trending && trending.trendingViewPager.adapter != null) {
+                            trending.trendingViewPager.currentItem =
+                                (trending.trendingViewPager.currentItem + 1) % banners.size
+                        }
+                    }
+                    autoAdvance?.let { handler.postDelayed(it, 4000L) }
+                }
+            }
             pageCallback = object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
                     super.onPageSelected(position)
-                    autoAdvance?.let(handler::removeCallbacks)
-                    if (PrefManager.getVal(PrefName.TrendingScroller) && banners.size > 1) {
-                        autoAdvance = Runnable {
-                            if (boundTrending === trending && trending.trendingViewPager.adapter != null) {
-                                trending.trendingViewPager.currentItem =
-                                    (trending.trendingViewPager.currentItem + 1) % banners.size
-                            }
-                        }
-                        autoAdvance?.let { handler.postDelayed(it, 4000L) }
-                    }
+                    scheduleAutoAdvance()
                 }
             }
             trending.trendingViewPager.registerOnPageChangeCallback(pageCallback!!)
+            // ViewPager2 may not dispatch the initial selection after a late callback registration.
+            scheduleAutoAdvance()
         }
 
         section(b.mangaTrendingManga, b.mangaTrendingMangaMore, b.mangaTrendingMangaProgressBar, b.mangaTrendingMangaRecyclerView, "Popular")
@@ -135,7 +162,11 @@ class KotatsuMangaPageAdapter(
         if (!visible) return
         (title as? android.widget.TextView)?.text = key
         recycler.layoutManager = LinearLayoutManager(activity, LinearLayoutManager.HORIZONTAL, false)
-        recycler.adapter = MediaAdaptor(0, items.toMutableList(), activity, sourceIconUrl = faviconUrl, animateItems = !performanceMode && Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1)
+        recycler.adapter = MediaAdaptor(0, items.toMutableList(), activity, sourceIconUrl = faviconUrl, animateItems = !performanceMode && PrefManager.getVal(PrefName.LayoutAnimations))
+        if (PrefManager.getVal(PrefName.LayoutAnimations) && !performanceMode) {
+            recycler.layoutAnimation = LayoutAnimationController(setSlideIn(), 0.25f)
+            title.startAnimation(setSlideUp())
+        }
         more.setOnClickListener { onSort(sortFor(key)) }
     }
 

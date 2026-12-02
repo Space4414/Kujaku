@@ -81,6 +81,8 @@ class ExploreSourceActivity : AppCompatActivity() {
     private var loading = false
     private var openingManga = false
     private var canLoadMore = true
+    private var refreshingSourceHome = false
+    private val sourceCacheKey: String get() = "kotatsu_discovery_" + intent.getStringExtra(EXTRA_SOURCE_NAME).orEmpty()
     private val results = mutableListOf<ShowResponse>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,7 +106,9 @@ class ExploreSourceActivity : AppCompatActivity() {
             imageTintList = android.content.res.ColorStateList.valueOf(color(com.google.android.material.R.attr.colorOnBackground))
             contentDescription = getString(R.string.navigate_back)
             setPadding(dp(8), dp(8), dp(16), dp(8))
-            setOnClickListener { showDiscoveryScreen() }
+            setOnClickListener {
+                if (PrefManager.getVal(PrefName.KotatsuDiscoveryLayout)) showDiscoveryScreen() else finish()
+            }
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         toolbar.addView(TextView(this).apply {
             text = source.title; textSize = 21f; setTypeface(typeface, Typeface.BOLD)
@@ -207,6 +211,15 @@ class ExploreSourceActivity : AppCompatActivity() {
             setTextColor(color(com.google.android.material.R.attr.colorOnBackground))
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        discoveryToolbar.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_round_refresh_24)
+            imageTintList = android.content.res.ColorStateList.valueOf(color(com.google.android.material.R.attr.colorPrimary))
+            contentDescription = "Refresh source feed"
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            setOnClickListener {
+                lifecycleScope.launch { loadSourceHome(forceRefresh = true) }
+            }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         discoveryToolbar.addView(TextView(this).apply {
             text = getString(R.string.explore_browse_all); textSize = 13f
             setTypeface(typeface, Typeface.BOLD); setTextColor(color(com.google.android.material.R.attr.colorPrimary))
@@ -252,11 +265,18 @@ class ExploreSourceActivity : AppCompatActivity() {
                 runCatching { parser.getFaviconUrl() }.getOrNull()
             }
             sourcePageAdapter.setFavicon(sourceFaviconUrl)
-            loadSourceHome()
-            if (!useDiscoveryLayout) { refreshSortLabel(); loadPage(reset = true) }
-            if (activeQuery.isNotBlank() || pendingOpenLink != null) {
+            if (useDiscoveryLayout) {
+                loadSourceHome()
+            } else {
+                refreshSortLabel()
+                if (activeQuery.isNotBlank() || pendingOpenLink != null) {
+                    showBrowseScreen()
+                } else {
+                    loadPage(reset = true)
+                }
+            }
+            if (useDiscoveryLayout && (activeQuery.isNotBlank() || pendingOpenLink != null)) {
                 showBrowseScreen()
-                loadPage(reset = true)
             }
         }
     }
@@ -314,8 +334,23 @@ class ExploreSourceActivity : AppCompatActivity() {
     }
 
     private fun showDiscoveryScreen() {
+        if (!PrefManager.getVal(PrefName.KotatsuDiscoveryLayout)) {
+            finish()
+            return
+        }
         discoveryRoot.isVisible = true
         browseRoot.isVisible = false
+    }
+
+    @Deprecated("Deprecated in Android")
+    override fun onBackPressed() {
+        if (::browseRoot.isInitialized && browseRoot.isVisible &&
+            PrefManager.getVal(PrefName.KotatsuDiscoveryLayout)
+        ) {
+            showDiscoveryScreen()
+        } else {
+            finish()
+        }
     }
 
     private fun showBrowseScreen() {
@@ -324,32 +359,65 @@ class ExploreSourceActivity : AppCompatActivity() {
         loadPage(reset = true)
     }
 
-    private suspend fun loadSourceHome() {
-        withContext(Dispatchers.IO) { MangaSources.refreshKotatsuSources() }
-        val (available, pages) = withContext(Dispatchers.IO) {
-            val availableSorts = parser.availableSortOrders
-            val popular = availableSorts.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }
-            val latest = SortOrder.UPDATED.takeIf { it in availableSorts }
-            val added = availableSorts.firstOrNull { it == SortOrder.ADDED || it == SortOrder.NEWEST }
-            val rated = SortOrder.RATING.takeIf { it in availableSorts }
-            val featured = popular ?: latest ?: availableSorts.firstOrNull()
-            val requestedSorts = listOfNotNull(featured, popular, latest, added, rated).distinct()
-            val loadedPages = linkedMapOf<SortOrder, List<ShowResponse>>()
-            requestedSorts.forEach { sort ->
-                loadedPages[sort] = runCatching { parser.getList(0, sort, MangaListFilter.EMPTY) }
-                    .getOrElse { ani.dantotsu.util.Logger.log(it); emptyList() }
+    private suspend fun loadSourceHome(forceRefresh: Boolean = false) {
+        if (refreshingSourceHome) return
+        refreshingSourceHome = true
+        try {
+            val available = withContext(Dispatchers.IO) { parser.availableSortOrders }
+            val popular = available.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }
+            val latest = SortOrder.UPDATED.takeIf { it in available }
+            val added = available.firstOrNull { it == SortOrder.ADDED || it == SortOrder.NEWEST }
+            val rated = SortOrder.RATING.takeIf { it in available }
+            val featured = popular ?: latest ?: available.firstOrNull()
+            val sorts = listOfNotNull(featured, popular, latest, added, rated).distinct()
+            if (sorts.isEmpty()) return
+
+            val cachedPages = withContext(Dispatchers.IO) {
+                sorts.associateWith { sort -> KotatsuMangaPageAdapter.readCached(sourceCacheKey, sort) }
             }
-            availableSorts to (featured to loadedPages)
+            val hasCachedFeed = cachedPages.values.any { it.isNotEmpty() }
+            if (hasCachedFeed) {
+                sourcePageAdapter.submit(
+                    featuredItems = featured?.let { cachedPages[it].orEmpty() }.orEmpty(),
+                    popularItems = popular?.let { cachedPages[it].orEmpty() }.orEmpty(),
+                    latestItems = latest?.let { cachedPages[it].orEmpty() }.orEmpty(),
+                    recentlyAddedItems = added?.let { cachedPages[it].orEmpty() }.orEmpty(),
+                    highestRatedItems = rated?.let { cachedPages[it].orEmpty() }.orEmpty(),
+                )
+            }
+
+            val lastRefresh = PrefManager.getCustomVal(sourceCacheKey + "_refreshed_at", 0L)
+            val cacheIsFresh = System.currentTimeMillis() - lastRefresh < KotatsuMangaPageAdapter.CACHE_TTL
+            if (!forceRefresh && hasCachedFeed && cacheIsFresh) return
+
+            val freshPages = withContext(Dispatchers.IO) {
+                val loaded = linkedMapOf<SortOrder, List<ShowResponse>>()
+                sorts.forEach { sort ->
+                    val page = runCatching { parser.getList(0, sort, MangaListFilter.EMPTY) }
+                        .getOrElse { ani.dantotsu.util.Logger.log(it); emptyList() }
+                    if (page.isNotEmpty() || cachedPages[sort].isNullOrEmpty()) loaded[sort] = page
+                }
+                loaded
+            }
+            withContext(Dispatchers.IO) {
+                freshPages.forEach { (sort, items) ->
+                    KotatsuMangaPageAdapter.writeCached(sourceCacheKey, sort, items)
+                }
+                if (freshPages.values.any { it.isNotEmpty() }) {
+                    PrefManager.setCustomVal(sourceCacheKey + "_refreshed_at", System.currentTimeMillis())
+                }
+            }
+            val merged = cachedPages.toMutableMap().apply { putAll(freshPages) }
+            sourcePageAdapter.submit(
+                featuredItems = featured?.let { merged[it].orEmpty() }.orEmpty(),
+                popularItems = popular?.let { merged[it].orEmpty() }.orEmpty(),
+                latestItems = latest?.let { merged[it].orEmpty() }.orEmpty(),
+                recentlyAddedItems = added?.let { merged[it].orEmpty() }.orEmpty(),
+                highestRatedItems = rated?.let { merged[it].orEmpty() }.orEmpty(),
+            )
+        } finally {
+            refreshingSourceHome = false
         }
-        val featuredSort = pages.first
-        val loadedPages = pages.second
-        sourcePageAdapter.submit(
-            featuredItems = featuredSort?.let { loadedPages[it].orEmpty() }.orEmpty(),
-            popularItems = available.firstOrNull { it == SortOrder.POPULARITY_WEEK || it == SortOrder.POPULARITY }?.let { loadedPages[it].orEmpty() }.orEmpty(),
-            latestItems = SortOrder.UPDATED.takeIf { it in available }?.let { loadedPages[it].orEmpty() }.orEmpty(),
-            recentlyAddedItems = available.firstOrNull { it == SortOrder.ADDED || it == SortOrder.NEWEST }?.let { loadedPages[it].orEmpty() }.orEmpty(),
-            highestRatedItems = SortOrder.RATING.takeIf { it in available }?.let { loadedPages[it].orEmpty() }.orEmpty(),
-        )
     }
 
     private fun loadFilterOptions() {

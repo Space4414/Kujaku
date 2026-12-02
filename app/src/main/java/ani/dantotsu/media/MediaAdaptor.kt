@@ -191,7 +191,7 @@ class MediaAdaptor(
                 val media = mediaList?.get(position)
                 if (media != null) {
 
-                    val bannerAnimations: Boolean = PrefManager.getVal(PrefName.BannerAnimations) && Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
+                    val bannerAnimations: Boolean = PrefManager.getVal(PrefName.BannerAnimations)
                     bindSourceBadge(b.itemCompactCard, sourceIconUrl)
                     b.itemCompactImage.loadImage(media.cover)
                     b.itemCompactScoreBG.isVisible = media.meanScore != null || media.userScore != 0
@@ -202,8 +202,8 @@ class MediaAdaptor(
                                 AccelerateDecelerateInterpolator()
                             )
                         )
-                    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1) b.itemCompactBannerNoKen.loadImage(media.banner ?: media.cover)
-                    else blurImage(if (bannerAnimations) b.itemCompactBanner else b.itemCompactBannerNoKen, media.banner ?: media.cover)
+                    if (bannerAnimations) blurImage(b.itemCompactBanner, media.banner ?: media.cover)
+                    else blurImage(b.itemCompactBannerNoKen, media.banner ?: media.cover)
                     b.itemCompactOngoing.isVisible =
                         media.status == currActivity()!!.getString(R.string.status_releasing)
                     b.itemCompactTitle.text = media.userPreferredName
@@ -243,7 +243,7 @@ class MediaAdaptor(
                 val b = (holder as MediaPageSmallViewHolder).binding
                 val media = mediaList?.get(position)
                 if (media != null) {
-                    val bannerAnimations: Boolean = PrefManager.getVal(PrefName.BannerAnimations) && Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
+                    val bannerAnimations: Boolean = PrefManager.getVal(PrefName.BannerAnimations)
                     bindSourceBadge(b.itemCompactCard, sourceIconUrl)
                     b.itemCompactImage.loadImage(media.cover)
                     b.itemCompactScoreBG.isVisible = media.meanScore != null || media.userScore != 0
@@ -254,8 +254,8 @@ class MediaAdaptor(
                                 AccelerateDecelerateInterpolator()
                             )
                         )
-                    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1) b.itemCompactBannerNoKen.loadImage(media.banner ?: media.cover)
-                    else blurImage(if (bannerAnimations) b.itemCompactBanner else b.itemCompactBannerNoKen, media.banner ?: media.cover)
+                    if (bannerAnimations) blurImage(b.itemCompactBanner, media.banner ?: media.cover)
+                    else blurImage(b.itemCompactBannerNoKen, media.banner ?: media.cover)
                     b.itemCompactOngoing.isVisible =
                         media.status == currActivity()!!.getString(R.string.status_releasing)
                     b.itemCompactTitle.text = media.userPreferredName
