@@ -167,7 +167,7 @@ class KotatsuMangaParser(
 
     override suspend fun loadImages(chapterLink: String, sChapter: SChapter): List<MangaImage> = try {
         withContext(Dispatchers.IO) { retryVerification {
-            val headers = kotatsuParser.getRequestHeaders()
+            val headers = getImageRequestHeaders()
             kotatsuParser.getPages(sChapter.toKotatsuChapter()).mapIndexed { index, page ->
                 val imageUrl = kotatsuParser.getPageUrl(page)
                 val readerPage = Page(index, page.url, imageUrl)
@@ -199,7 +199,7 @@ class KotatsuMangaParser(
 
     override suspend fun imageList(sChapter: SChapter): List<ImageData> = try {
         withContext(Dispatchers.IO) { retryVerification {
-            val headers = kotatsuParser.getRequestHeaders()
+            val headers = getImageRequestHeaders()
             kotatsuParser.getPages(sChapter.toKotatsuChapter()).mapIndexed { index, page ->
                 val imageUrl = kotatsuParser.getPageUrl(page)
                 ImageData.forKotatsu(
@@ -215,6 +215,43 @@ class KotatsuMangaParser(
     } catch (error: Exception) {
         Logger.log(error)
         emptyList()
+    }
+
+    /**
+     * Build source-aware headers for parser image requests.
+     *
+     * Parsers may provide their own Referer or User-Agent. Keep those values intact;
+     * only fill the gaps with the source root and Kujaku's configured default UA.
+     */
+    private fun getImageRequestHeaders(): Headers {
+        val parserHeaders = kotatsuParser.getRequestHeaders()
+        val builder = parserHeaders.newBuilder()
+
+        if (parserHeaders["User-Agent"].isNullOrBlank()) {
+            builder.header("User-Agent", loaderContext.getDefaultUserAgent())
+        }
+
+        if (parserHeaders["Referer"].isNullOrBlank()) {
+            val referer = runCatching {
+                val domain = kotatsuParser.domain
+                val sourceUrl = if (
+                    domain.startsWith("http://", ignoreCase = true) ||
+                    domain.startsWith("https://", ignoreCase = true)
+                ) domain else "https://$domain"
+                sourceUrl.toHttpUrl().newBuilder()
+                    .encodedPath("/")
+                    .query(null)
+                    .fragment(null)
+                    .build()
+                    .toString()
+            }.getOrNull()
+
+            if (!referer.isNullOrBlank()) {
+                builder.header("Referer", referer)
+            }
+        }
+
+        return builder.build()
     }
 
     private suspend fun <T> retryVerification(block: suspend () -> T): T {
