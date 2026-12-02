@@ -45,9 +45,6 @@ jobs:
 
           VERSION="${SOURCE_TAG#beta-v}"
           if [[ "$SOURCE_TAG" == v* ]]; then VERSION="${SOURCE_TAG#v}"; fi
-          SOURCE_SHA="$(git rev-list -n 1 "$SOURCE_TAG")"
-          git tag -f "$ALIAS_TAG" "$SOURCE_SHA"
-          git push origin "refs/tags/$ALIAS_TAG" --force
 
           ASSET_DIR="$RUNNER_TEMP/rolling-release-assets"
           mkdir -p "$ASSET_DIR"
@@ -59,6 +56,10 @@ jobs:
 
           gh release view "$SOURCE_TAG" --json body --jq .body > "$RUNNER_TEMP/rolling-release-notes.md"
           RELEASE_TITLE="Kujaku $FLAVOR • $VERSION"
+
+          SOURCE_SHA="$(git rev-list -n 1 "$SOURCE_TAG")"
+          git tag -f "$ALIAS_TAG" "$SOURCE_SHA"
+          git push origin "refs/tags/$ALIAS_TAG" --force
 
           if gh release view "$ALIAS_TAG" >/dev/null 2>&1; then
             if [[ "$PRERELEASE" == "true" ]]; then
