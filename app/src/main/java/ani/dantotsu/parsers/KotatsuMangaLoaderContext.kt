@@ -51,8 +51,13 @@ import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
+class KotatsuVerificationRequired : RuntimeException()
+
 /** Bridges Kotatsu parsers to Kujaku's shared networking, preferences and Android bitmap APIs. */
-class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
+class KotatsuMangaLoaderContext(
+    context: Context,
+    private val allowBrowserVerification: Boolean = true,
+) : MangaLoaderContext() {
     private val appContext = context.applicationContext
     private val networkHelper = Injekt.get<NetworkHelper>()
 
@@ -67,6 +72,7 @@ class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
                     })
             if (!challenge) return@addInterceptor response
             response.close()
+            if (!allowBrowserVerification) throw KotatsuVerificationRequired()
             verifyInBrowser(chain.request().url.toString())
         }.build()
     override val cookieJar: CookieJar = networkHelper.cookieJar
