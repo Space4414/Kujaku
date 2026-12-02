@@ -17,10 +17,18 @@ import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ani.dantotsu.R
+import ani.dantotsu.parsers.KotatsuMangaParser
 import ani.dantotsu.parsers.kotatsu.KotatsuSources
+import ani.dantotsu.settings.saving.PrefManager
 import ani.dantotsu.parsers.kotatsu.KotatsuSourcePicker
 import org.koitharu.kotatsu.parsers.model.MangaParserSource
 
@@ -29,6 +37,7 @@ class ExploreFragment : Fragment() {
     private lateinit var sourceAdapter: SourceAdapter
     private lateinit var sourceGrid: RecyclerView
     private lateinit var emptyState: TextView
+    private val faviconUrls = mutableMapOf<String, String>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val context = requireContext()
@@ -102,14 +111,41 @@ class ExploreFragment : Fragment() {
         if (!this::sourceAdapter.isInitialized) return
         val enabled = KotatsuSources.enabledNames().toSet()
         val sources = KotatsuSources.all.filter { it.name in enabled }
+        sources.forEach { source ->
+            PrefManager.getCustomVal("kotatsu_source_favicon_${source.name}", "").takeIf { it.isNotBlank() }?.let {
+                faviconUrls[source.name] = it
+            }
+        }
         sourceAdapter.submit(sources)
+        loadMissingFavicons(sources)
         sourceGrid.visibility = if (sources.isEmpty()) View.GONE else View.VISIBLE
         emptyState.visibility = if (sources.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun loadMissingFavicons(sources: List<MangaParserSource>) {
+        lifecycleScope.launch {
+            sources.forEach { source ->
+                if (faviconUrls[source.name].isNullOrBlank()) {
+                    val favicon = withContext(Dispatchers.IO) {
+                        runCatching { KotatsuMangaParser(source).getFaviconUrl() }.getOrNull()
+                    }
+                    if (!favicon.isNullOrBlank()) {
+                        faviconUrls[source.name] = favicon
+                        PrefManager.setCustomVal("kotatsu_source_favicon_${source.name}", favicon)
+                        sourceAdapter.setFavicon(source.name, favicon)
+                    }
+                }
+            }
+        }
     }
 
     private inner class SourceAdapter(private val onClick: (MangaParserSource) -> Unit) : RecyclerView.Adapter<SourceAdapter.Holder>() {
         private val items = mutableListOf<MangaParserSource>()
         fun submit(sources: List<MangaParserSource>) { items.clear(); items.addAll(sources); notifyDataSetChanged() }
+        fun setFavicon(sourceName: String, url: String) {
+            val index = items.indexOfFirst { it.name == sourceName }
+            if (index >= 0) notifyItemChanged(index)
+        }
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
             val context = parent.context
             val card = CardView(context).apply {
@@ -161,6 +197,20 @@ class ExploreFragment : Fragment() {
             holder.locale.text = source.locale.ifBlank { "Multi-language" }
             holder.itemView.setOnClickListener { onClick(source) }
             holder.monogram.text = source.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+            val favicon = faviconUrls[source.name]
+            if (!favicon.isNullOrBlank()) {
+                holder.monogram.visibility = View.GONE
+                holder.icon.visibility = View.VISIBLE
+                Glide.with(holder.icon)
+                    .load(favicon)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .centerInside()
+                    .into(holder.icon)
+            } else {
+                Glide.with(holder.icon).clear(holder.icon)
+                holder.icon.visibility = View.GONE
+                holder.monogram.visibility = View.VISIBLE
+            }
         }
         override fun getItemCount() = items.size
         inner class Holder(
