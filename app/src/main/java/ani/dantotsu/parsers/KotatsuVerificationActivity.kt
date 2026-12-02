@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import android.widget.TextView
 import ani.dantotsu.defaultHeaders
+import ani.dantotsu.util.Logger
 import ani.dantotsu.themes.ThemeManager
 import eu.kanade.tachiyomi.network.NetworkHelper
 import okhttp3.Cookie
@@ -74,6 +75,7 @@ class KotatsuVerificationActivity : Activity() {
         web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 pageLoaded = false
+                Logger.log("Kotatsu verification WebView started: ${url.toHttpUrl().host}${url.toHttpUrl().encodedPath}")
                 persistCookies(url, cookieManager)
                 status.text = "Waiting for the website to finish its security check…"
             }
@@ -85,6 +87,10 @@ class KotatsuVerificationActivity : Activity() {
                     .split(";")
                     .any { it.trim().startsWith("cf_clearance=") }
                 pageLoaded = true
+                Logger.log(
+                    "Kotatsu verification WebView finished: ${runCatching { finishedUrl.toHttpUrl().host + finishedUrl.toHttpUrl().encodedPath }.getOrDefault("unknown-url")}, " +
+                        "clearanceCookie=$hasClearance"
+                )
                 status.text = if (hasClearance) {
                     "Verification cookie detected. Tap Continue to return to Kujaku."
                 } else {
@@ -114,12 +120,14 @@ class KotatsuVerificationActivity : Activity() {
                 val challengeCheck = "(function(){var t=((document.title||'')+' '+(document.body&&document.body.innerText||'')).toLowerCase();var m=['just a moment','performing security verification','verify you are human','checking your browser','enable javascript and cookies'];return m.some(function(x){return t.indexOf(x)>=0;});})()"
                 web.evaluateJavascript(challengeCheck) { result ->
                     if (result == "true") {
+                        Logger.log("Kotatsu verification Continue tapped while challenge markers remain visible")
                         status.text = "The security check is still showing. Complete it, wait for the page to change, then tap Continue."
                         return@evaluateJavascript
                     }
                     cookieManager.flush()
                     val cookieUrl = web.url ?: targetUrl
                     persistCookies(cookieUrl, cookieManager)
+                    Logger.log("Kotatsu verification Continue accepted; returning to parser")
                     completed = true
                     finish()
                 }
