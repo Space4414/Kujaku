@@ -63,12 +63,17 @@ class KotatsuMangaLoaderContext(
 
     override val httpClient = networkHelper.client.newBuilder()
         .addInterceptor { chain ->
+            // Older Kujaku builds may have saved Cloudflare clearance in Android's
+            // WebView cookie store rather than OkHttp's jar. Import it before requests.
+            syncWebViewCookies(chain.request().url.toString())
             val response = chain.proceed(chain.request())
             val challenge = response.header("cf-mitigated") == "challenge" ||
-                ((response.code == 403 || response.code == 503) &&
+                ((response.code == 403 || response.code == 429 || response.code == 503) &&
                     response.peekBody(65536).string().let {
                         it.contains("challenge-platform", true) ||
-                            it.contains("Just a moment", true)
+                            it.contains("cf-chl-", true) ||
+                            it.contains("Just a moment", true) ||
+                            it.contains("Enable JavaScript and cookies", true)
                     })
             if (!challenge) return@addInterceptor response
             response.close()
@@ -270,11 +275,32 @@ class KotatsuMangaLoaderContext(
         manager.flush()
     }
 
-    private fun persistWebViewCookies(url: String) {
+    private fun persistWebViewCookies(url: String) = syncWebViewCookies(url)
+
+    /**
+     * Keep Android WebView and OkHttp cookie stores in sync. CookieManager.getCookie()
+     * omits Path/Domain attributes, so rebuild cookies with Path=/ to make clearance
+     * available to source catalogue, manga-detail, chapter and image requests.
+     */
+    private fun syncWebViewCookies(url: String) {
         val target = runCatching { url.toHttpUrl() }.getOrNull() ?: return
-        val cookies = CookieManager.getInstance().getCookie(url).orEmpty()
-            .split(";")
-            .mapNotNull { Cookie.parse(target, it.trim()) }
+        val manager = CookieManager.getInstance()
+        manager.setAcceptCookie(true)
+        val cookies = manager.getCookie(url).orEmpty().split(";").mapNotNull { raw ->
+            val pair = raw.trim()
+            if (pair.isEmpty() || !pair.contains("=")) return@mapNotNull null
+            val name = pair.substringBefore("=")
+            val attributes = buildString {
+                append(pair)
+                if (!name.startsWith("__Host-")) {
+                    append("; Domain=")
+                    append(target.host)
+                }
+                append("; Path=/")
+                if (target.isHttps) append("; Secure")
+            }
+            Cookie.parse(target, attributes)
+        }
         if (cookies.isNotEmpty()) networkHelper.cookieJar.saveFromResponse(target, cookies)
     }
 
@@ -314,6 +340,9 @@ class KotatsuMangaLoaderContext(
         // Serialize challenges so they cannot overwrite the single pending callback
         // or launch multiple verification Activities on top of one another.
         verificationLock.withLock {
+            // Import clearance left by an earlier app version before deciding that a
+            // fresh browser challenge is needed.
+            syncWebViewCookies(url)
             val target = runCatching { url.toHttpUrl() }.getOrNull()
             if (target != null && networkHelper.cookieJar.loadForRequest(target).any { it.name == "cf_clearance" }) {
                 // Another in-flight source request has already completed the challenge.
@@ -326,11 +355,18 @@ class KotatsuMangaLoaderContext(
                 latch.countDown()
             }
             try {
-                appContext.startActivity(
-                    Intent(appContext, KotatsuVerificationActivity::class.java)
-                        .putExtra("url", url)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
+                Handler(Looper.getMainLooper()).post {
+                    runCatching {
+                        appContext.startActivity(
+                            Intent(appContext, KotatsuVerificationActivity::class.java)
+                                .putExtra("url", url)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }.onFailure {
+                        verified.set(false)
+                        latch.countDown()
+                    }
+                }
                 if (!latch.await(120, TimeUnit.SECONDS) || !verified.get()) {
                     throw IllegalStateException("Kotatsu verification cancelled or timed out")
                 }
