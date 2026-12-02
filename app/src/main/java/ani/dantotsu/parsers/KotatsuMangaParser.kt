@@ -134,6 +134,8 @@ class KotatsuMangaParser(
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
+    } catch (verificationCancelled: KotatsuVerificationCancelled) {
+        throw verificationCancelled
     } catch (error: Exception) {
         Logger.log(error)
         emptyList()
