@@ -42,11 +42,14 @@ data class KotatsuMangaMetadata(
 )
 
 /** Adapts one Kotatsu parser to Kujaku's existing manga-source contract. */
-class KotatsuMangaParser(private val kotatsuSource: MangaParserSource) : MangaParser() {
+class KotatsuMangaParser(
+    private val kotatsuSource: MangaParserSource,
+    private val allowBrowserVerification: Boolean = true,
+) : MangaParser() {
     private val loaderContext: KotatsuMangaLoaderContext by lazy {
         val context = App.instance?.applicationContext
             ?: throw IllegalStateException("Application context is not available")
-        KotatsuMangaLoaderContext(context)
+        KotatsuMangaLoaderContext(context, allowBrowserVerification)
     }
 
     private val kotatsuParser by lazy { loaderContext.newParserInstance(kotatsuSource) }
