@@ -229,7 +229,7 @@ class KotatsuMangaParser(
      * Parsers may provide their own Referer or User-Agent. Keep those values intact;
      * only fill the gaps with the source root and Kujaku's configured default UA.
      */
-    private fun getImageRequestHeaders(chapterUrl: String): Headers {
+    private fun getImageRequestHeaders(chapterUrl: String? = null): Headers {
         val parserHeaders = kotatsuParser.getRequestHeaders()
         val builder = parserHeaders.newBuilder()
 
@@ -242,7 +242,11 @@ class KotatsuMangaParser(
                 val domain = kotatsuParser.domain
                 // Manhwa18's image host may validate the page that embeds each image,
                 // not only the source homepage. Use the chapter URL for this source.
-                if (domain.removePrefix("www.").equals("manhwa18.cc", ignoreCase = true)) {
+                if (chapterUrl != null &&
+                    domain.removePrefix("www.").equals("manhwa18.cc", ignoreCase = true)
+                ) {
+                    // This source's image host validates the chapter page that embeds
+                    // each page image. For covers, fall back to the source root below.
                     absoluteUrl(chapterUrl).toHttpUrl().toString()
                 } else {
                     val sourceUrl = if (
@@ -286,7 +290,10 @@ class KotatsuMangaParser(
             thumbnail_url = manga.coverUrl ?: manga.largeCoverUrl
             initialized = true
         }
-        val headers = kotatsuParser.getRequestHeaders().toKujakuHeaders()
+        // Covers use the same source-aware defaults as reader pages. The chapter
+        // URL override is intentionally omitted here, so Manhwa18 covers use the
+        // source root rather than an unrelated chapter Referer.
+        val headers = getImageRequestHeaders().toKujakuHeaders()
         val extra = mutableMapOf(
             EXTRA_ID to manga.id.toString(),
             EXTRA_PUBLIC_URL to manga.publicUrl,
