@@ -48,6 +48,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /** Bridges Kotatsu parsers to Kujaku's shared networking, preferences and Android bitmap APIs. */
 class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
@@ -302,25 +304,30 @@ class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
         check(Looper.myLooper() != Looper.getMainLooper()) {
             "Browser verification cannot block the main thread"
         }
-        val latch = CountDownLatch(1)
-        val verified = AtomicReference(false)
-        KotatsuVerificationActivity.pending.set { success ->
-            verified.set(success)
-            latch.countDown()
-        }
-        try {
-            appContext.startActivity(
-                Intent(appContext, KotatsuVerificationActivity::class.java)
-                    .putExtra("url", url)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-            if (!latch.await(120, TimeUnit.SECONDS) || !verified.get()) {
-                throw IllegalStateException("Kotatsu verification cancelled or timed out")
+        // Kotatsu may issue several requests together (catalogue, filters and icons).
+        // Serialize challenges so they cannot overwrite the single pending callback
+        // or launch multiple verification Activities on top of one another.
+        verificationLock.withLock {
+            val latch = CountDownLatch(1)
+            val verified = AtomicReference(false)
+            KotatsuVerificationActivity.pending.set { success ->
+                verified.set(success)
+                latch.countDown()
             }
-            // The upstream contract is Nothing. Retry must occur at the caller.
-            throw KotatsuVerificationComplete()
-        } finally {
-            KotatsuVerificationActivity.pending.set(null)
+            try {
+                appContext.startActivity(
+                    Intent(appContext, KotatsuVerificationActivity::class.java)
+                        .putExtra("url", url)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                if (!latch.await(120, TimeUnit.SECONDS) || !verified.get()) {
+                    throw IllegalStateException("Kotatsu verification cancelled or timed out")
+                }
+                // The upstream contract is Nothing. Retry must occur at the caller.
+                throw KotatsuVerificationComplete()
+            } finally {
+                KotatsuVerificationActivity.pending.set(null)
+            }
         }
     }
 
@@ -360,6 +367,10 @@ class KotatsuMangaLoaderContext(context: Context) : MangaLoaderContext() {
     private fun decodeJavascriptResult(result: String?): String? {
         if (result == null || result == "null" || result == "undefined") return null
         return runCatching { JsonParser.parseString(result).asString }.getOrDefault(result)
+    }
+
+    companion object {
+        private val verificationLock = ReentrantLock()
     }
 
     private class KotatsuSourceConfig(
