@@ -86,7 +86,24 @@ class KotatsuSearchAdapter(
             contentDescription = context.getString(R.string.explore_source_badge_description)
         }
         binding.itemCompactCard.addView(badge)
-        return MangaHolder(binding, badge)
+        val adultBadge = TextView(context).apply {
+            text = "18+"
+            textSize = 10f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(android.graphics.Color.WHITE)
+            background = GradientDrawable().apply {
+                setColor(resolveColor(context, com.google.android.material.R.attr.colorError))
+                cornerRadius = dp(context, 8).toFloat()
+            }
+            layoutParams = FrameLayout.LayoutParams(dp(context, 34), dp(context, 24), Gravity.TOP or Gravity.END).apply {
+                setMargins(0, dp(context, 6), dp(context, 6), 0)
+            }
+            elevation = dp(context, 10).toFloat()
+            contentDescription = "18+ adult content"
+        }
+        binding.itemCompactCard.addView(adultBadge)
+        return MangaHolder(binding, badge, adultBadge)
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
@@ -95,6 +112,7 @@ class KotatsuSearchAdapter(
         val item = items[position - 1]
         val binding = holder.binding
         val manga = item.response
+        holder.adultBadge.visibility = if (item.parser.isNSFW) View.VISIBLE else View.GONE
         binding.itemCompactImage.loadImage(manga.sManga?.thumbnail_url)
         binding.itemCompactTitle.text = manga.name
         binding.itemCompactScoreBG.isVisible = false
@@ -157,6 +175,7 @@ class KotatsuSearchAdapter(
     private class MangaHolder(
         val binding: ItemMediaCompactBinding,
         val sourceBadge: ImageView,
+        val adultBadge: TextView,
     ) : RecyclerView.ViewHolder(binding.root) {
         var metadataJob: Job? = null
         var boundLink: String? = null
