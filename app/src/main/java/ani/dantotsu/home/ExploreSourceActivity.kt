@@ -35,6 +35,7 @@ import ani.dantotsu.media.Selected
 import ani.dantotsu.media.manga.Manga
 import ani.dantotsu.parsers.HMangaSources
 import ani.dantotsu.parsers.KotatsuMangaParser
+import ani.dantotsu.parsers.KotatsuVerificationCancelled
 import ani.dantotsu.parsers.MangaSources
 import ani.dantotsu.parsers.ShowResponse
 import ani.dantotsu.parsers.kotatsu.KotatsuSources
@@ -403,8 +404,14 @@ class ExploreSourceActivity : AppCompatActivity() {
             val freshPages = withContext(Dispatchers.IO) {
                 val loaded = linkedMapOf<SortOrder, List<ShowResponse>>()
                 sorts.forEach { sort ->
-                    val page = runCatching { parser.getList(0, sort, MangaListFilter.EMPTY) }
-                        .getOrElse { ani.dantotsu.util.Logger.log(it); emptyList() }
+                    val page = try {
+                        parser.getList(0, sort, MangaListFilter.EMPTY)
+                    } catch (cancelled: KotatsuVerificationCancelled) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        ani.dantotsu.util.Logger.log(error)
+                        emptyList()
+                    }
                     if (page.isNotEmpty() || cachedPages[sort].isNullOrEmpty()) loaded[sort] = page
                 }
                 loaded
@@ -425,6 +432,10 @@ class ExploreSourceActivity : AppCompatActivity() {
                 recentlyAddedItems = added?.let { merged[it].orEmpty() }.orEmpty(),
                 highestRatedItems = rated?.let { merged[it].orEmpty() }.orEmpty(),
             )
+        } catch (_: KotatsuVerificationCancelled) {
+            // Back from verification cancels this source visit. Close this screen so
+            // the user returns directly to the Explore tab instead of an empty catalogue.
+            finish()
         } finally {
             refreshingSourceHome = false
         }
@@ -462,6 +473,10 @@ class ExploreSourceActivity : AppCompatActivity() {
             val page = runCatching {
                 withContext(Dispatchers.IO) { parser.getList(requestedOffset, requestedSort, filter) }
             }.getOrElse {
+                if (it is KotatsuVerificationCancelled) {
+                    finish()
+                    return@launch
+                }
                 ani.dantotsu.util.Logger.log(it)
                 emptyList()
             }
