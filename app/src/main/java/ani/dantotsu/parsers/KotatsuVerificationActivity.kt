@@ -3,13 +3,16 @@ package ani.dantotsu.parsers
 import android.app.Activity
 import android.os.Build
 import android.os.Bundle
-import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
 import android.widget.LinearLayout
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import androidx.core.content.ContextCompat
+import com.google.android.material.button.MaterialButton
 import android.widget.TextView
 import ani.dantotsu.defaultHeaders
 import ani.dantotsu.themes.ThemeManager
@@ -62,8 +65,10 @@ class KotatsuVerificationActivity : Activity() {
         cookieManager.flush()
 
         status = TextView(this).apply {
-            text = "Complete the Cloudflare check in the page, then tap Continue."
-            setPadding(24, 12, 24, 12)
+            text = "Complete the website's security check, then continue."
+            textSize = 14f
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+            setPadding(0, 0, 0, dp(12))
         }
         web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
@@ -86,8 +91,15 @@ class KotatsuVerificationActivity : Activity() {
         }
         web.webChromeClient = WebChromeClient()
 
-        val done = Button(this).apply {
+        val done = MaterialButton(this).apply {
             text = "Continue"
+            isAllCaps = false
+            cornerRadius = dp(18)
+            insetTop = 0
+            insetBottom = 0
+            minHeight = dp(52)
+            backgroundTintList = ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorPrimary))
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnPrimary))
             setOnClickListener {
                 cookieManager.flush()
                 val cookieUrl = web.url ?: targetUrl
@@ -105,13 +117,28 @@ class KotatsuVerificationActivity : Activity() {
             }
         }
 
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(20))
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
+            addView(status, LinearLayout.LayoutParams(-1, -2))
+            addView(done, LinearLayout.LayoutParams(-1, dp(52)))
+        }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
             addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(status, LinearLayout.LayoutParams(-1, -2))
-            addView(done, LinearLayout.LayoutParams(-1, -2))
+            addView(footer, LinearLayout.LayoutParams(-1, -2))
         })
         web.loadUrl(targetUrl)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun themeColor(attribute: Int): Int {
+        val value = TypedValue()
+        theme.resolveAttribute(attribute, value, true)
+        return if (value.resourceId != 0) ContextCompat.getColor(this, value.resourceId) else value.data
     }
 
     private fun persistCookies(url: String, manager: CookieManager) {
