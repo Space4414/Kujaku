@@ -20,7 +20,6 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ani.dantotsu.R
-import ani.dantotsu.parsers.KotatsuMangaParser
 import ani.dantotsu.parsers.kotatsu.KotatsuSources
 import ani.dantotsu.parsers.kotatsu.KotatsuSourcePicker
 import org.koitharu.kotatsu.parsers.model.MangaParserSource
@@ -161,7 +160,6 @@ class ExploreFragment : Fragment() {
             holder.name.text = source.title
             holder.locale.text = source.locale.ifBlank { "Multi-language" }
             holder.itemView.setOnClickListener { onClick(source) }
-            holder.boundSourceName = source.name
             holder.monogram.text = source.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
         }
         override fun getItemCount() = items.size
@@ -172,7 +170,6 @@ class ExploreFragment : Fragment() {
             val name: TextView,
             val locale: TextView,
         ) : RecyclerView.ViewHolder(item) {
-            var boundSourceName: String? = null
         }
     }
 
