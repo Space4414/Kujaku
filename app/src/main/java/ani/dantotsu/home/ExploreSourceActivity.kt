@@ -82,6 +82,8 @@ class ExploreSourceActivity : AppCompatActivity() {
     private var openingManga = false
     private var canLoadMore = true
     private var refreshingSourceHome = false
+    private var filterOptionsLoaded = false
+    private var faviconLoading = false
     private val sourceCacheKey: String get() = "kotatsu_discovery_" + intent.getStringExtra(EXTRA_SOURCE_NAME).orEmpty()
     private val results = mutableListOf<ShowResponse>()
 
@@ -257,7 +259,6 @@ class ExploreSourceActivity : AppCompatActivity() {
         discoveryRoot.isVisible = useDiscoveryLayout
         browseRoot.isVisible = !useDiscoveryLayout
         setContentView(screens)
-        loadFilterOptions()
         lifecycleScope.launch {
             val availableSorts = withContext(Dispatchers.IO) { parser.availableSortOrders }
             selectedSort = availableSorts.firstOrNull { it == SortOrder.UPDATED } ?: availableSorts.firstOrNull() ?: SortOrder.UPDATED
@@ -279,6 +280,19 @@ class ExploreSourceActivity : AppCompatActivity() {
                     loadPage(reset = true)
                 }
             }
+        }
+    }
+
+    private fun loadSourceFavicon() {
+        if (faviconLoading || sourceFaviconUrl != null) return
+        faviconLoading = true
+        lifecycleScope.launch {
+            val favicon = withContext(Dispatchers.IO) {
+                runCatching { parser.getFaviconUrl() }.getOrNull()
+            }
+            sourceFaviconUrl = favicon
+            resultsAdapter.setSourceFavicon(favicon)
+            faviconLoading = false
         }
     }
 
@@ -322,14 +336,6 @@ class ExploreSourceActivity : AppCompatActivity() {
                 finish()
             }
             content.addView(row)
-            lifecycleScope.launch {
-                val favicon = withContext(Dispatchers.IO) {
-                    runCatching { KotatsuMangaParser(source).getFaviconUrl() }.getOrNull()
-                }
-                if (icon.tag == source.name && favicon?.isNotBlank() == true) {
-                    Glide.with(icon).load(favicon).centerInside().into(icon)
-                }
-            }
         }
         dialog.show()
     }
@@ -425,6 +431,8 @@ class ExploreSourceActivity : AppCompatActivity() {
     }
 
     private fun loadFilterOptions() {
+        if (filterOptionsLoaded) return
+        filterOptionsLoaded = true
         lifecycleScope.launch {
             runCatching { withContext(Dispatchers.IO) { parser.getFilterOptions() } }
                 .onSuccess { filterOptions = it; refreshFilterLabel() }
@@ -459,6 +467,8 @@ class ExploreSourceActivity : AppCompatActivity() {
             }
             loading = false
             progress.isVisible = false
+            if (!filterOptionsLoaded) loadFilterOptions()
+            if (sourceFaviconUrl == null) loadSourceFavicon()
             if (page.isEmpty()) {
                 canLoadMore = false
                 if (results.isEmpty()) {
