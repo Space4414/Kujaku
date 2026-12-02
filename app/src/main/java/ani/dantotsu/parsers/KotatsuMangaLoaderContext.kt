@@ -18,6 +18,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebResourceRequest
 import ani.dantotsu.defaultHeaders
+import ani.dantotsu.util.Logger
 import com.google.gson.JsonParser
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.coroutines.Dispatchers
@@ -79,11 +80,13 @@ class KotatsuMangaLoaderContext(
             // Keep the start time so concurrent requests that were already in flight
             // during a successful challenge can reuse that verification, while a later
             // request rejected by Cloudflare forces a fresh challenge.
+            val request = chain.request()
             val requestStartedAt = SystemClock.elapsedRealtime()
-            val response = chain.proceed(chain.request())
-            // Cloudflare frequently serves its interstitial as HTTP 200, not only
-            // 403/429/503. Inspect a bounded HTML preview on every response so those
-            // pages are not mistaken for a valid (but empty) catalogue or chapter.
+            val response = chain.proceed(request)
+            val elapsedMs = SystemClock.elapsedRealtime() - requestStartedAt
+            // Cloudflare can return an interstitial as HTTP 200. Inspect a bounded
+            // preview, but use Cloudflare-specific markers rather than generic
+            // "turnstile" text that can legitimately appear on ordinary pages.
             val bodyPreview = runCatching { response.peekBody(96 * 1024).string() }.getOrDefault("")
             val challenge = response.header("cf-mitigated").equals("challenge", ignoreCase = true) ||
                 bodyPreview.containsAny(
@@ -92,16 +95,26 @@ class KotatsuMangaLoaderContext(
                     "cf-chl-",
                     "__cf_chl",
                     "cf-turnstile",
-                    "turnstile",
                     "Just a moment",
                     "Performing security verification",
                     "Enable JavaScript and cookies",
                     "Verify you are human",
                 )
-            if (!challenge) return@addInterceptor response
-            response.close()
-            if (!allowBrowserVerification) throw KotatsuVerificationRequired()
-            verifyInBrowser(chain.request().url.toString(), requestStartedAt)
+            val requestLabel = "${request.method} ${request.url.host}${request.url.encodedPath}"
+            if (challenge) {
+                Logger.log(
+                    "Kotatsu Cloudflare challenge: $requestLabel, HTTP ${response.code}, " +
+                        "cf-mitigated=${response.header("cf-mitigated")}, elapsed=${elapsedMs}ms"
+                )
+                response.close()
+                if (!allowBrowserVerification) throw KotatsuVerificationRequired()
+                verifyInBrowser(request.url.toString(), requestStartedAt)
+            } else {
+                if (elapsedMs >= 1500L) {
+                    Logger.log("Kotatsu slow HTTP request: $requestLabel, HTTP ${response.code}, ${elapsedMs}ms")
+                }
+                response
+            }
         }.build()
     override val cookieJar: CookieJar = networkHelper.cookieJar
 
