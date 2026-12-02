@@ -511,15 +511,11 @@ class SearchActivity : AppCompatActivity() {
                             if (results.isEmpty()) {
                                 emptyList()
                             } else {
-                                val favicon = try {
-                                    parser.getFaviconUrl()
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (error: Exception) {
-                                    null
-                                }
+                                // Do not fetch favicons during global search: some sources
+                                // require browser verification even for their icon endpoint.
+                                // Verification is deferred until the user opens that source.
                                 results.take(8).map { result ->
-                                    KotatsuSearchResult(source.name, source.title, favicon, result, parser)
+                                    KotatsuSearchResult(source.name, source.title, null, result, parser)
                                 }
                             }
                         }
