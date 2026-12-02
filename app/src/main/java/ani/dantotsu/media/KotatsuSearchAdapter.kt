@@ -44,9 +44,26 @@ class KotatsuSearchAdapter(
     private val chapterCountSemaphore = Semaphore(2)
 
     fun submit(results: List<KotatsuSearchResult>) {
+        val oldCount = items.size
+        val newCount = results.size
+        if (oldCount == 0 && newCount == 0) return
         items.clear()
         items.addAll(results)
-        notifyDataSetChanged()
+
+        // This adapter sits below the editable global-search header. A full reset
+        // invalidates the ConcatAdapter and can rebind that header mid-keystroke.
+        // Dispatch row-level changes so the search field and cursor remain untouched.
+        when {
+            oldCount == 0 -> notifyItemRangeInserted(0, newCount + 1)
+            newCount == 0 -> {
+                notifyItemRangeRemoved(1, oldCount)
+                notifyItemRemoved(0)
+            }
+            else -> {
+                notifyItemRangeRemoved(1, oldCount)
+                notifyItemRangeInserted(1, newCount)
+            }
+        }
     }
 
     fun clear() = submit(emptyList())
