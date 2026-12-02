@@ -496,7 +496,7 @@ class SearchActivity : AppCompatActivity() {
             val matches = sources.map { source ->
                 async(Dispatchers.IO) {
                     semaphore.withPermit {
-                        val parser = KotatsuMangaParser(source)
+                        val parser = KotatsuMangaParser(source, allowBrowserVerification = false)
                         if (parser.isNSFW && (!Anilist.adult || !aniMangaResult.isAdult)) {
                             emptyList()
                         } else {
