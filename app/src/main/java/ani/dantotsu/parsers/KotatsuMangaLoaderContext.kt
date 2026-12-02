@@ -30,7 +30,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.MediaType.Companion.toMediaType
+import org.koitharu.kotatsu.parsers.DirectParsersAccess
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
+import org.koitharu.kotatsu.parsers.ParsersBundle
+import org.koitharu.kotatsu.parsers.core.ParsersBundleImpl
 import org.koitharu.kotatsu.parsers.MangaParser as KotatsuParser
 import org.koitharu.kotatsu.parsers.bitmap.Bitmap as ParserBitmap
 import org.koitharu.kotatsu.parsers.bitmap.Rect as ParserRect
@@ -60,6 +63,11 @@ class KotatsuMangaLoaderContext(
     context: Context,
     private val allowBrowserVerification: Boolean = true,
 ) : MangaLoaderContext() {
+    // Kujaku currently ships the parsers inside its APK; expose that bundle through
+    // the loader context so newer Kotatsu APIs can resolve sources consistently.
+    @OptIn(DirectParsersAccess::class)
+    override val parsers: ParsersBundle = ParsersBundleImpl
+
     private val appContext = context.applicationContext
     private val networkHelper = Injekt.get<NetworkHelper>()
 
