@@ -2,6 +2,9 @@ package ani.dantotsu.home
 
 import android.content.Context
 import android.view.Gravity
+import android.graphics.Color
+import android.graphics.Typeface
+import android.widget.TextView
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -157,12 +160,38 @@ class KotatsuContinueAdapter(
             contentDescription = parent.context.getString(R.string.explore_source_badge_description)
         }
         binding.itemCompactCard.addView(badge)
-        return Holder(binding, badge)
+        val adultBadge = TextView(parent.context).apply {
+            text = "18+"
+            textSize = 10f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                val accent = TypedValue()
+                parent.context.theme.resolveAttribute(com.google.android.material.R.attr.colorError, accent, true)
+                val badgeColor = if (accent.resourceId != 0) ContextCompat.getColor(parent.context, accent.resourceId) else accent.data
+                setColor(badgeColor)
+                cornerRadius = 8 * parent.resources.displayMetrics.density
+            }
+            layoutParams = FrameLayout.LayoutParams(
+                (34 * parent.resources.displayMetrics.density).toInt(),
+                (24 * parent.resources.displayMetrics.density).toInt(),
+                Gravity.TOP or Gravity.END,
+            ).apply {
+                val margin = (6 * parent.resources.displayMetrics.density).toInt()
+                setMargins(0, margin, margin, 0)
+            }
+            elevation = 10 * parent.resources.displayMetrics.density
+            contentDescription = "18+ adult content"
+        }
+        binding.itemCompactCard.addView(adultBadge)
+        return Holder(binding, badge, adultBadge)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val entry = items[position]
         holder.binding.itemCompactImage.loadImage(entry.cover)
+        holder.adultBadge.visibility = if (entry.isAdult) View.VISIBLE else View.GONE
         holder.binding.itemCompactTitle.text = entry.title
         holder.binding.itemCompactScoreBG.visibility = View.GONE
         holder.binding.itemCompactOngoing.visibility =
@@ -205,5 +234,6 @@ class KotatsuContinueAdapter(
     class Holder(
         val binding: ItemMediaCompactBinding,
         val sourceBadge: ImageView,
+        val adultBadge: TextView,
     ) : RecyclerView.ViewHolder(binding.root)
 }
