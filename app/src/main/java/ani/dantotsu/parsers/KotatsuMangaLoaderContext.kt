@@ -395,7 +395,7 @@ class KotatsuMangaLoaderContext(
                     }
                 }
                 if (!latch.await(120, TimeUnit.SECONDS) || !verified.get()) {
-                    throw IllegalStateException("Kotatsu verification cancelled or timed out")
+                    throw KotatsuVerificationCancelled()
                 }
                 // Import the newly issued clearance cookie before retrying the source
                 // request, then record when this host's challenge was actually solved.
