@@ -167,7 +167,7 @@ class KotatsuMangaParser(
 
     override suspend fun loadImages(chapterLink: String, sChapter: SChapter): List<MangaImage> = try {
         withContext(Dispatchers.IO) { retryVerification {
-            val headers = getImageRequestHeaders()
+            val headers = getImageRequestHeaders(sChapter.url)
             kotatsuParser.getPages(sChapter.toKotatsuChapter()).mapIndexed { index, page ->
                 val imageUrl = kotatsuParser.getPageUrl(page)
                 val readerPage = Page(index, page.url, imageUrl)
@@ -199,7 +199,7 @@ class KotatsuMangaParser(
 
     override suspend fun imageList(sChapter: SChapter): List<ImageData> = try {
         withContext(Dispatchers.IO) { retryVerification {
-            val headers = getImageRequestHeaders()
+            val headers = getImageRequestHeaders(sChapter.url)
             kotatsuParser.getPages(sChapter.toKotatsuChapter()).mapIndexed { index, page ->
                 val imageUrl = kotatsuParser.getPageUrl(page)
                 ImageData.forKotatsu(
@@ -223,7 +223,7 @@ class KotatsuMangaParser(
      * Parsers may provide their own Referer or User-Agent. Keep those values intact;
      * only fill the gaps with the source root and Kujaku's configured default UA.
      */
-    private fun getImageRequestHeaders(): Headers {
+    private fun getImageRequestHeaders(chapterUrl: String): Headers {
         val parserHeaders = kotatsuParser.getRequestHeaders()
         val builder = parserHeaders.newBuilder()
 
@@ -234,6 +234,11 @@ class KotatsuMangaParser(
         if (parserHeaders["Referer"].isNullOrBlank()) {
             val referer = runCatching {
                 val domain = kotatsuParser.domain
+                // Manhwa18's image host may validate the page that embeds each image,
+                // not only the source homepage. Use the chapter URL for this source.
+                if (domain.removePrefix("www.").equals("manhwa18.cc", ignoreCase = true)) {
+                    absoluteUrl(chapterUrl).toHttpUrl().toString()
+                } else {
                 val sourceUrl = if (
                     domain.startsWith("http://", ignoreCase = true) ||
                     domain.startsWith("https://", ignoreCase = true)
@@ -244,6 +249,7 @@ class KotatsuMangaParser(
                     .fragment(null)
                     .build()
                     .toString()
+                }
             }.getOrNull()
 
             if (!referer.isNullOrBlank()) {
