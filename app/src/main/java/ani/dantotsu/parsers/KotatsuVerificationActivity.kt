@@ -1,4 +1,3 @@
-    if (result == "true") {
 package ani.dantotsu.parsers
 
 import android.annotation.SuppressLint
