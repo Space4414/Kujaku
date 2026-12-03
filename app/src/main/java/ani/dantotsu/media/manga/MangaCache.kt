@@ -10,6 +10,8 @@ import android.provider.MediaStore
 import android.util.LruCache
 import ani.dantotsu.snackString
 import ani.dantotsu.util.Logger
+import ani.dantotsu.settings.saving.PrefManager
+import ani.dantotsu.settings.saving.PrefName
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.CancellationException
@@ -62,7 +64,11 @@ class ImageData private constructor(
                 }
                 val contentType = body.contentType()?.toString() ?: "unknown"
                 val contentLength = body.contentLength()
-                val bitmap = KotatsuImageDecoder.decode(body.bytes(), contentType)
+                val bitmap = KotatsuImageDecoder.decode(
+                    body.bytes(),
+                    contentType,
+                    downscale = PrefManager.getVal(PrefName.DownscaleReaderImages)
+                )
                 if (bitmap == null) {
                     Logger.log(
                         "Image decode failed: HTTP ${result.code} ${result.request.url} " +
