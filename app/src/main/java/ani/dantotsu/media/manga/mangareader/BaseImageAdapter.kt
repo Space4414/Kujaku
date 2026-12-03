@@ -183,7 +183,13 @@ abstract class BaseImageAdapter(
                                     .skipMemoryCache(true)
                                     .diskCacheStrategy(DiskCacheStrategy.NONE)
                             } else {
-                                mangaCache.get(link.url)?.let { imageData ->
+                                val imageData = mangaCache.get(link.url)
+                                if (imageData == null) {
+                                    ani.dantotsu.util.Logger.log(
+                                        "Kotatsu reader image cache miss: ${link.url}"
+                                    )
+                                    null
+                                } else {
                                     val bitmap = imageData.fetchAndProcessImage(
                                         imageData.page,
                                         imageData.source
