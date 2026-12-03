@@ -66,7 +66,6 @@ open class ImageAdapter(
             transforms.add(RemoveBordersTransformation(false, settings.cropBorderThreshold))
         }
 
-        var bitmap: Bitmap? = null
         var imageWidth: Int
         var imageHeight: Int
         var imageSource: ImageSource
@@ -91,7 +90,7 @@ open class ImageAdapter(
                 "Kotatsu reader using disk-backed image source: ${imageWidth}x${imageHeight}, fileBytes=${cachedPage.file.length()}"
             )
         } else {
-            bitmap = if (cachedPage != null) {
+            val decodedBitmap = if (cachedPage != null) {
                 KotatsuImageDecoder.decode(
                     cachedPage.file.readBytes(),
                     cachedPage.mimeType,
@@ -100,9 +99,9 @@ open class ImageAdapter(
             } else {
                 loadBitmap(position, parent)
             } ?: return false
-            imageWidth = bitmap.width
-            imageHeight = bitmap.height
-            imageSource = ImageSource.cachedBitmap(bitmap)
+            imageWidth = decodedBitmap.width
+            imageHeight = decodedBitmap.height
+            imageSource = ImageSource.cachedBitmap(decodedBitmap)
         }
 
         var sWidth = getSystem().displayMetrics.widthPixels
