@@ -74,7 +74,7 @@ open class ImageAdapter(
         val kotatsuData = if (transforms.isEmpty()) mangaCache.get(link.url) else null
         val cachedPage = kotatsuData?.fetchToCacheFile(activity)
 
-        val downscaleEnabled = PrefManager.getVal(PrefName.DownscaleReaderImages)
+        val downscaleEnabled = PrefManager.getVal<Boolean>(PrefName.DownscaleReaderImages)
         if (cachedPage != null && !downscaleEnabled &&
             cachedPage.mimeType?.contains("avif", true) != true &&
             cachedPage.file.extension.lowercase() != "avif"
