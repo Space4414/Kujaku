@@ -137,6 +137,8 @@ dependencies {
     implementation("com.github.Kotatsu-Redo:kotatsu-parsers-redo:${kotatsuParsersVersion}") {
         exclude group: 'org.json', module: 'json'
     }
+    // Tsuki's AVIF decoder keeps parser-served images readable on Android versions before API 31.
+    implementation 'org.aomedia.avif.android:avif:1.1.1.14d8e3c4'
     implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation 'androidx.webkit:webkit:1.11.0'
     implementation "com.anggrayudi:storage:1.5.5"
