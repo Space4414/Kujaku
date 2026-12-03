@@ -296,6 +296,10 @@ class MediaDetailsViewModel : ViewModel() {
 
     private val mangaChapter = MutableLiveData<MangaChapter?>(null)
     fun getMangaChapter(): LiveData<MangaChapter?> = mangaChapter
+    fun setMangaChapter(chapter: MangaChapter) {
+        mangaChapter.postValue(chapter)
+    }
+
     suspend fun loadMangaChapterImages(
         chapter: MangaChapter,
         selected: Selected,
