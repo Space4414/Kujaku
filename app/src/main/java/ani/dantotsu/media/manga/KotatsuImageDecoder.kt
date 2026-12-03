@@ -81,8 +81,8 @@ object KotatsuImageDecoder {
             var sampleSize = 1
             if (downscale && bounds.outWidth > 0 && bounds.outHeight > 0) {
                 while (
-                    (bounds.outWidth / (sampleSize * 2)) *
-                    (bounds.outHeight / (sampleSize * 2)) > 4_000_000 ||
+                    (bounds.outWidth.toLong() / (sampleSize * 2)) *
+                    (bounds.outHeight.toLong() / (sampleSize * 2)) > 4_000_000L ||
                     maxOf(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) > 12_000
                 ) {
                     sampleSize *= 2
