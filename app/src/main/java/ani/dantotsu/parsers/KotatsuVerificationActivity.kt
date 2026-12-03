@@ -188,9 +188,9 @@ class KotatsuVerificationActivity : Activity() {
     }
 
     private fun hasClearance(): Boolean {
-        val url = web.url ?: targetUrl
-        val current = KotatsuCloudflare.clearanceFromCookieString(cookieManager.getCookie(url))
-            ?: KotatsuCloudflare.clearanceFromCookieString(cookieManager.getCookie(targetUrl))
+        // Compare against the exact challenged origin. A redirect to www or another
+        // subdomain can expose a different stale host-scoped cookie.
+        val current = KotatsuCloudflare.clearanceFromCookieString(cookieManager.getCookie(targetUrl))
         // A cookie left over from an earlier visit is not proof that this challenge passed.
         // Cloudflare clearance is tied to the browser session and can be stale/rejected.
         return !current.isNullOrBlank() && current != previousClearance
