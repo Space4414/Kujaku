@@ -113,6 +113,12 @@ class ReaderSettingsActivity : AppCompatActivity() {
                 )
             }
         }
+        binding.readerSettingsDownscaleImages.isChecked = defaultSettings.downscaleImages
+        binding.readerSettingsDownscaleImages.setOnCheckedChangeListener { _, isChecked ->
+            defaultSettings.downscaleImages = isChecked
+            PrefManager.setVal(PrefName.DownscaleReaderImages, isChecked)
+        }
+
         binding.readerSettingsTrueColors.isChecked = defaultSettings.trueColors
         binding.readerSettingsTrueColors.setOnCheckedChangeListener { _, isChecked ->
             defaultSettings.trueColors = isChecked
