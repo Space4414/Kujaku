@@ -59,7 +59,7 @@ class ChapterLoaderDialog : BottomSheetDialogFragment() {
                             manga.selectedChapter = chp
                             manga.chapters?.set(chp.uniqueNumber(), chp)
                         }
-                        MediaSingleton.mangaChapter = chp
+                        if (launch) MediaSingleton.mangaChapter = chp
                         val activity = currActivity()
                         activity?.runOnUiThread {
                             tryWith { dismiss() }
