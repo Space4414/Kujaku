@@ -22,6 +22,7 @@ import ani.dantotsu.settings.saving.PrefName
 import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import com.davemorrissey.labs.subscaleview.ImageSource
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
+import uy.kohesive.injekt.api.get
 
 open class ImageAdapter(
     activity: MangaReaderActivity,
