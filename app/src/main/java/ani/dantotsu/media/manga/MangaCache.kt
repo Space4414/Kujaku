@@ -23,6 +23,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import java.io.FileOutputStream
+import java.security.MessageDigest
 
 class ImageData private constructor(
     val page: Page,
@@ -36,6 +37,73 @@ class ImageData private constructor(
     )
 
     constructor(page: Page, source: HttpSource) : this(page, source, null)
+
+    data class CachedPageFile(val file: File, val mimeType: String?)
+
+    /**
+     * Download a Kotatsu page into the app cache without decoding it into a full Bitmap.
+     * SubsamplingScaleImageView can then region-decode tall pages directly from disk.
+     */
+    suspend fun fetchToCacheFile(context: android.content.Context): CachedPageFile? =
+        withContext(Dispatchers.IO) {
+            val requestData = kotatsuRequest ?: return@withContext null
+            val key = MessageDigest.getInstance("SHA-256")
+                .digest(requestData.request.url.toString().toByteArray())
+                .joinToString("") { "%02x".format(it) }
+            val directory = File(context.cacheDir, "kotatsu-reader-pages").apply { mkdirs() }
+            val existing = directory.listFiles()?.firstOrNull {
+                it.name.startsWith(key + ".") && it.isFile && it.length() > 0L
+            }
+            if (existing != null) return@withContext CachedPageFile(existing, mimeFromExtension(existing.extension))
+
+            try {
+                requestData.requestExecutor(requestData.client, requestData.request).use { response ->
+                    if (!response.isSuccessful) {
+                        Logger.log("Kotatsu page file request failed: HTTP ${response.code} ${requestData.request.url}")
+                        return@withContext null
+                    }
+                    val body = response.body ?: return@withContext null
+                    val mimeType = body.contentType()?.toString()
+                    val extension = when {
+                        mimeType?.contains("avif", true) == true -> "avif"
+                        mimeType?.contains("png", true) == true -> "png"
+                        mimeType?.contains("webp", true) == true -> "webp"
+                        mimeType?.contains("gif", true) == true -> "gif"
+                        else -> "jpg"
+                    }
+                    val target = File(directory, "$key.$extension")
+                    val temporary = File(directory, "$key.tmp")
+                    body.byteStream().use { input ->
+                        FileOutputStream(temporary).use { output -> input.copyTo(output) }
+                    }
+                    if (target.exists()) target.delete()
+                    if (!temporary.renameTo(target)) {
+                        temporary.copyTo(target, overwrite = true)
+                        temporary.delete()
+                    }
+                    if (target.length() <= 0L) {
+                        target.delete()
+                        return@withContext null
+                    }
+                    Logger.log("Kotatsu page cached as file: ${target.name}, bytes=${target.length()}, mime=$mimeType")
+                    CachedPageFile(target, mimeType)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Logger.log("Kotatsu page file download failed: ${error.message}")
+                null
+            }
+        }
+
+    private fun mimeFromExtension(extension: String): String? = when (extension.lowercase()) {
+        "avif" -> "image/avif"
+        "png" -> "image/png"
+        "webp" -> "image/webp"
+        "gif" -> "image/gif"
+        "jpg", "jpeg" -> "image/jpeg"
+        else -> null
+    }
 
     suspend fun fetchAndProcessImage(
         page: Page = this.page,
