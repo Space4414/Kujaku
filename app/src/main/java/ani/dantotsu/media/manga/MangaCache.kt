@@ -3,7 +3,6 @@ package ani.dantotsu.media.manga
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -63,11 +62,16 @@ class ImageData private constructor(
                 }
                 val contentType = body.contentType()?.toString() ?: "unknown"
                 val contentLength = body.contentLength()
-                val bitmap = BitmapFactory.decodeStream(body.byteStream())
+                val bitmap = KotatsuImageDecoder.decode(body.bytes(), contentType)
                 if (bitmap == null) {
                     Logger.log(
                         "Image decode failed: HTTP ${result.code} ${result.request.url} " +
                             "(content-type=$contentType, content-length=$contentLength)"
+                    )
+                } else {
+                    Logger.log(
+                        "Manga image loaded: ${result.request.url}, ${bitmap.width}x${bitmap.height}, " +
+                            "content-type=$contentType"
                     )
                 }
                 bitmap
