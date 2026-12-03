@@ -7,34 +7,27 @@ import org.aomedia.avif.android.AvifDecoder
 import java.nio.ByteBuffer
 
 /**
- * Decodes manga images safely on older / memory-constrained Android devices.
- * Bounds-check and sample large raster images before allocation to avoid exhausting
- * the app heap when tall manga pages are opened on older Android releases.
+ * Decodes manga images without reducing their original resolution.
+ *
+ * AVIF detection is performed in Kotlin because the native
+ * AvifDecoder.isAvifImage() probe crashes on Android 7.
  */
 object KotatsuImageDecoder {
 
-    private const val MAX_DECODE_PIXELS = 4_000_000L
-    private const val MAX_DECODE_DIMENSION = 12_000
-    private const val MAX_SAMPLE_SIZE = 32
-
     fun decode(bytes: ByteArray, mimeType: String?): Bitmap? {
-        // Do not call AvifDecoder.isAvifImage() here. Its native JNI probe
-        // crashes on Android 7 for ordinary/unsupported image buffers
-        // (SIGSEGV in libavif_android.so while calling memcpy).
         val isAvif = mimeType?.contains("avif", ignoreCase = true) == true ||
             hasAvifFileType(bytes)
 
         return if (isAvif) {
             decodeAvif(ByteBuffer.wrap(bytes))
         } else {
-            decodeSampledBitmap(bytes, mimeType)
+            decodeRasterBitmap(bytes, mimeType)
         }
     }
 
     /**
-     * Safely checks the ISO-BMFF ftyp box without entering the native AVIF
-     * decoder. AVIF files normally advertise "avif" or "avis" as a major or
-     * compatible brand.
+     * Checks the ISO-BMFF ftyp box without entering the native AVIF decoder.
+     * AVIF files normally advertise "avif" or "avis" as a major or compatible brand.
      */
     private fun hasAvifFileType(bytes: ByteArray): Boolean {
         if (bytes.size < 12 ||
@@ -58,11 +51,11 @@ object KotatsuImageDecoder {
 
         fun isBrandAt(offset: Int): Boolean {
             if (offset + 4 > boxEnd) return false
-            return (bytes[offset] == 'a'.code.toByte() &&
+            return bytes[offset] == 'a'.code.toByte() &&
                 bytes[offset + 1] == 'v'.code.toByte() &&
                 bytes[offset + 2] == 'i'.code.toByte() &&
                 (bytes[offset + 3] == 'f'.code.toByte() ||
-                    bytes[offset + 3] == 's'.code.toByte()))
+                    bytes[offset + 3] == 's'.code.toByte())
         }
 
         if (isBrandAt(8)) return true
@@ -74,68 +67,36 @@ object KotatsuImageDecoder {
         return false
     }
 
-    private fun decodeSampledBitmap(bytes: ByteArray, mimeType: String?): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        val sourceWidth = bounds.outWidth
-        val sourceHeight = bounds.outHeight
-        if (sourceWidth <= 0 || sourceHeight <= 0) {
-            Logger.log("Kotatsu image has invalid dimensions: mime=" + mimeType + ", bytes=" + bytes.size)
-            return null
-        }
-
-        var sampleSize = 1
-        fun exceedsBudget(sample: Int): Boolean {
-            val width = sourceWidth.toLong() / sample
-            val height = sourceHeight.toLong() / sample
-            return width * height > MAX_DECODE_PIXELS ||
-                width > MAX_DECODE_DIMENSION || height > MAX_DECODE_DIMENSION
-        }
-        while (exceedsBudget(sampleSize) && sampleSize < MAX_SAMPLE_SIZE) {
-            sampleSize *= 2
-        }
-
-        // JPEG manga pages do not need an alpha channel. RGB_565 halves their
-        // decoded memory footprint, which is particularly useful on Android 7.
-        val preferredConfig = if (bounds.outMimeType == "image/jpeg") {
-            Bitmap.Config.RGB_565
-        } else {
-            Bitmap.Config.ARGB_8888
-        }
-
-        while (sampleSize <= MAX_SAMPLE_SIZE) {
-            try {
-                val options = BitmapFactory.Options().apply {
-                    inJustDecodeBounds = false
-                    inSampleSize = sampleSize
-                    inPreferredConfig = preferredConfig
-                    inDither = true
-                }
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    /**
+     * Decode raster images at their full source dimensions. In particular, do not
+     * set inSampleSize or RGB_565 here: manga pages need their original detail.
+     */
+    private fun decodeRasterBitmap(bytes: ByteArray, mimeType: String?): Bitmap? {
+        return try {
+            val options = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inDither = false
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options).also { bitmap ->
                 if (bitmap != null) {
                     Logger.log(
-                        "Kotatsu image decoded: source=" + sourceWidth + "x" + sourceHeight +
-                            ", bitmap=" + bitmap.width + "x" + bitmap.height +
-                            ", sample=" + sampleSize + ", config=" + bitmap.config +
-                            ", mime=" + (bounds.outMimeType ?: mimeType)
+                        "Kotatsu image decoded at full resolution: bitmap=" +
+                            bitmap.width + "x" + bitmap.height + ", mime=" + mimeType
                     )
-                    return bitmap
+                } else {
+                    Logger.log(
+                        "Kotatsu image decoder returned null: bytes=" + bytes.size +
+                            ", mime=" + mimeType
+                    )
                 }
-                Logger.log(
-                    "Kotatsu image decoder returned null: source=" + sourceWidth + "x" + sourceHeight +
-                        ", sample=" + sampleSize + ", mime=" + (bounds.outMimeType ?: mimeType)
-                )
-                return null
-            } catch (oom: OutOfMemoryError) {
-                Logger.log(
-                    "Kotatsu image decode ran out of memory: source=" + sourceWidth + "x" + sourceHeight +
-                        ", sample=" + sampleSize + "; retrying at a lower resolution"
-                )
-                sampleSize *= 2
-                System.gc()
             }
+        } catch (oom: OutOfMemoryError) {
+            Logger.log(
+                "Kotatsu full-resolution image decode ran out of memory: bytes=" +
+                    bytes.size + ", mime=" + mimeType
+            )
+            null
         }
-        return null
     }
 
     private fun decodeAvif(bytes: ByteBuffer): Bitmap? {
