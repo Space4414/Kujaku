@@ -191,39 +191,61 @@ class KotatsuMangaParser(
         }
     }
 
-    override suspend fun loadImages(chapterLink: String, sChapter: SChapter): List<MangaImage> = try {
-        withContext(Dispatchers.IO) { retryVerification {
-            val headers = getImageRequestHeaders(sChapter.url)
-            kotatsuParser.getPages(sChapter.toKotatsuChapter()).mapIndexed { index, page ->
-                val imageUrl = kotatsuParser.getPageUrl(page)
-                val readerPage = Page(index, page.url, imageUrl)
+    override suspend fun loadImages(chapterLink: String, sChapter: SChapter): List<MangaImage> {
+        val startedAt = SystemClock.elapsedRealtime()
+        return try {
+            withContext(Dispatchers.IO) {
+                retryVerification {
+                    val headers = getImageRequestHeaders(sChapter.url)
+                    val pages = kotatsuParser.getPages(sChapter.toKotatsuChapter())
+                    if (pages.isEmpty()) {
+                        Logger.log(
+                            "Kotatsu returned no reader pages: source=${kotatsuSource.name}, " +
+                                "chapter=${sChapter.url}"
+                        )
+                    }
+                    pages.mapIndexed { index, page ->
+                        val imageUrl = kotatsuParser.getPageUrl(page)
+                        val readerPage = Page(index, page.url, imageUrl)
 
-                // BaseImageAdapter resolves reader pages through MangaCache. Register the
-                // Kotatsu request here so Glide can load it with the parser's headers/interceptor.
-                Injekt.get<MangaCache>().put(
-                    imageUrl,
-                    ImageData.forKotatsu(
-                        page = readerPage,
-                        imageUrl = imageUrl,
-                        headers = headers,
-                        client = downloadClient,
-                        requestExecutor = { client, request ->
-                            retryVerification { client.newCall(request).execute() }
-                        },
-                    ),
-                )
+                        // BaseImageAdapter resolves reader pages through MangaCache. Register the
+                        // Kotatsu request here so Glide can load it with the parser's headers/interceptor.
+                        Injekt.get<MangaCache>().put(
+                            imageUrl,
+                            ImageData.forKotatsu(
+                                page = readerPage,
+                                imageUrl = imageUrl,
+                                headers = headers,
+                                client = downloadClient,
+                                requestExecutor = { client, request ->
+                                    retryVerification { client.newCall(request).execute() }
+                                },
+                            ),
+                        )
 
-                MangaImage(
-                    url = FileUrl(imageUrl, headers.toKujakuHeaders()),
-                    page = readerPage,
-                )
+                        MangaImage(
+                            url = FileUrl(imageUrl, headers.toKujakuHeaders()),
+                            page = readerPage,
+                        )
+                    }.also { images ->
+                        Logger.log(
+                            "Kotatsu reader pages loaded: source=${kotatsuSource.name}, " +
+                                "chapter=${sChapter.url}, pages=${images.size}, " +
+                                "elapsed=${SystemClock.elapsedRealtime() - startedAt}ms"
+                        )
+                    }
+                }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Logger.log(
+                "Kotatsu reader page load failed: source=${kotatsuSource.name}, " +
+                    "chapter=${sChapter.url}, elapsed=${SystemClock.elapsedRealtime() - startedAt}ms"
+            )
+            Logger.log(error)
+            emptyList()
         }
-    } } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        Logger.log(error)
-        emptyList()
     }
 
     override suspend fun imageList(sChapter: SChapter): List<ImageData> = try {
@@ -294,9 +316,29 @@ class KotatsuMangaParser(
     private suspend fun <T> retryVerification(block: suspend () -> T): T {
         return try {
             block()
-        } catch (_: KotatsuVerificationComplete) {
-            block()
+        } catch (error: Exception) {
+            // OkHttp's UncaughtExceptionInterceptor wraps the parser's sentinel in an
+            // IOException. Unwrap the cause chain or the reader sees verification as a
+            // fatal page-load error and returns to the chapter list instead of retrying.
+            if (error.hasKotatsuVerificationComplete()) {
+                Logger.log("Kotatsu request retrying after completed browser verification")
+                block()
+            } else {
+                throw error
+            }
         }
+    }
+
+    private fun Throwable.hasKotatsuVerificationComplete(): Boolean {
+        val visited = java.util.Collections.newSetFromMap(
+            java.util.IdentityHashMap<Throwable, Boolean>()
+        )
+        var current: Throwable? = this
+        while (current != null && visited.add(current)) {
+            if (current is KotatsuVerificationComplete) return true
+            current = current.cause
+        }
+        return false
     }
 
     private fun toShowResponse(manga: KotatsuManga): ShowResponse {
