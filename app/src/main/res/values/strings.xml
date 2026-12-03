@@ -374,6 +374,8 @@
     <string name="dual_page">Dual Page</string>
     <string name="dual_page_info">Shows 2 Images in 1 page, will look weird if the images aren\'t the same size</string>
     <string name="true_colors">True Colors</string>
+    <string name="downscale_reader_images">Downscale Reader Images</string>
+    <string name="downscale_reader_images_info">Reduce very large manga pages to about 4 megapixels to lower memory use. Image detail may be reduced. Disabled by default.</string>
     <string name="true_colors_info">(32-bit color Mode) Reduces Banding on the images, may affect performance.</string>
     <string name="image_rotation">Image Rotation</string>
     <string name="hide_page_numbers">Hide Page Numbers</string>
