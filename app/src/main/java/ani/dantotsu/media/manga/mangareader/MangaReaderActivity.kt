@@ -293,7 +293,20 @@ class MangaReaderActivity : AppCompatActivity() {
         defaultSettings = loadReaderSettings("${media.id}_current_settings") ?: defaultSettings
 
         chapters = media.manga?.chapters ?: return
-        chapter = chapters[media.manga!!.selectedChapter!!.uniqueNumber()] ?: return
+        // Prefer the exact instance loaded by ChapterLoaderDialog. Its Bundle argument was
+        // deserialized separately from the chapter stored in the media map, so looking up only
+        // by key can lose the already-loaded page list and trigger a second request.
+        val preloadedChapter = MediaSingleton.mangaChapter
+        MediaSingleton.mangaChapter = null
+        chapter = preloadedChapter
+            ?: chapters[media.manga!!.selectedChapter!!.uniqueNumber()]
+            ?: return
+        media.manga!!.selectedChapter = chapter
+        chapters[chapter.uniqueNumber()] = chapter
+        Logger.log(
+            "Manga reader chapter handoff: chapter=${chapter.link}, " +
+                "preloadedPages=${chapter.images().size}, reused=${preloadedChapter != null}"
+        )
 
         model.mangaReadSources = if (media.isAdult) HMangaSources else MangaSources
         binding.mangaReaderSource.isVisible = PrefManager.getVal(PrefName.ShowSource)
