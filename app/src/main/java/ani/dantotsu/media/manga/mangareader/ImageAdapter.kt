@@ -4,6 +4,7 @@ import android.animation.ObjectAnimator
 import android.content.res.Resources.getSystem
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -86,7 +87,7 @@ open class ImageAdapter(
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
             imageWidth = bounds.outWidth
             imageHeight = bounds.outHeight
-            imageSource = ImageSource.file(cachedPage.file)
+            imageSource = ImageSource.uri(Uri.fromFile(cachedPage.file))
             ani.dantotsu.util.Logger.log(
                 "Kotatsu reader using disk-backed image source: ${imageWidth}x${imageHeight}, fileBytes=${cachedPage.file.length()}"
             )
