@@ -264,17 +264,14 @@ class KotatsuMangaParser(
         }
 
         if (parserHeaders["Referer"].isNullOrBlank()) {
+            // Image CDNs commonly validate the page embedding the image, not just the
+            // source homepage. Preserve parser-provided Referer; otherwise use the chapter
+            // URL for reader pages and the source root for covers.
             val referer = runCatching {
-                val domain = kotatsuParser.domain
-                // Manhwa18's image host may validate the page that embeds each image,
-                // not only the source homepage. Use the chapter URL for this source.
-                if (chapterUrl != null &&
-                    domain.removePrefix("www.").equals("manhwa18.cc", ignoreCase = true)
-                ) {
-                    // This source's image host validates the chapter page that embeds
-                    // each page image. For covers, fall back to the source root below.
+                if (!chapterUrl.isNullOrBlank()) {
                     absoluteUrl(chapterUrl).toHttpUrl().toString()
                 } else {
+                    val domain = kotatsuParser.domain
                     val sourceUrl = if (
                         domain.startsWith("http://", ignoreCase = true) ||
                         domain.startsWith("https://", ignoreCase = true)
@@ -288,9 +285,7 @@ class KotatsuMangaParser(
                 }
             }.getOrNull()
 
-            if (!referer.isNullOrBlank()) {
-                builder.set("Referer", referer)
-            }
+            if (!referer.isNullOrBlank()) builder.set("Referer", referer)
         }
 
         return builder.build()
