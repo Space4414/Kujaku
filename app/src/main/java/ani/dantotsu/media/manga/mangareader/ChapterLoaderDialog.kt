@@ -52,6 +52,14 @@ class ChapterLoaderDialog : BottomSheetDialogFragment() {
                             m.selected!!
                         )
                     ) {
+                        // The chapter in the dialog arguments is a deserialized copy, not the
+                        // same instance stored in media.manga.chapters. Pass this loaded instance
+                        // directly to the Activity so it can render the pages without refetching.
+                        m.manga?.let { manga ->
+                            manga.selectedChapter = chp
+                            manga.chapters?.set(chp.uniqueNumber(), chp)
+                        }
+                        MediaSingleton.mangaChapter = chp
                         val activity = currActivity()
                         activity?.runOnUiThread {
                             tryWith { dismiss() }
