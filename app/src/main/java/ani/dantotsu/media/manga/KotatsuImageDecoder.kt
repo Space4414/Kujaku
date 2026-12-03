@@ -7,21 +7,21 @@ import org.aomedia.avif.android.AvifDecoder
 import java.nio.ByteBuffer
 
 /**
- * Decodes manga images without reducing their original resolution.
+ * Decodes manga images at full resolution by default, with optional reader downscaling.
  *
  * AVIF detection is performed in Kotlin because the native
  * AvifDecoder.isAvifImage() probe crashes on Android 7.
  */
 object KotatsuImageDecoder {
 
-    fun decode(bytes: ByteArray, mimeType: String?): Bitmap? {
+    fun decode(bytes: ByteArray, mimeType: String?, downscale: Boolean = false): Bitmap? {
         val isAvif = mimeType?.contains("avif", ignoreCase = true) == true ||
             hasAvifFileType(bytes)
 
         return if (isAvif) {
             decodeAvif(ByteBuffer.wrap(bytes))
         } else {
-            decodeRasterBitmap(bytes, mimeType)
+            decodeRasterBitmap(bytes, mimeType, downscale)
         }
     }
 
@@ -71,24 +71,36 @@ object KotatsuImageDecoder {
      * Decode raster images at their full source dimensions. In particular, do not
      * set inSampleSize or RGB_565 here: manga pages need their original detail.
      */
-    private fun decodeRasterBitmap(bytes: ByteArray, mimeType: String?): Bitmap? {
+    private fun decodeRasterBitmap(bytes: ByteArray, mimeType: String?, downscale: Boolean): Bitmap? {
         return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+
+            // Optional compatibility mode for devices that struggle with very tall pages.
+            // Default is off, preserving the original full-resolution reader behaviour.
+            var sampleSize = 1
+            if (downscale && bounds.outWidth > 0 && bounds.outHeight > 0) {
+                while (
+                    (bounds.outWidth / (sampleSize * 2)) *
+                    (bounds.outHeight / (sampleSize * 2)) > 4_000_000 ||
+                    maxOf(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) > 12_000
+                ) {
+                    sampleSize *= 2
+                }
+            }
+
             val options = BitmapFactory.Options().apply {
                 inPreferredConfig = Bitmap.Config.ARGB_8888
                 inDither = false
+                inSampleSize = sampleSize
             }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options).also { bitmap ->
-                if (bitmap != null) {
-                    Logger.log(
-                        "Kotatsu image decoded at full resolution: bitmap=" +
-                            bitmap.width + "x" + bitmap.height + ", mime=" + mimeType
-                    )
-                } else {
-                    Logger.log(
-                        "Kotatsu image decoder returned null: bytes=" + bytes.size +
-                            ", mime=" + mimeType
-                    )
-                }
+                Logger.log(
+                    "Kotatsu raster decode: source=" + bounds.outWidth + "x" + bounds.outHeight +
+                        ", bitmap=" + (bitmap?.width ?: 0) + "x" + (bitmap?.height ?: 0) +
+                        ", sampleSize=" + sampleSize + ", downscaleEnabled=" + downscale +
+                        ", mime=" + mimeType
+                )
             }
         } catch (oom: OutOfMemoryError) {
             Logger.log(
