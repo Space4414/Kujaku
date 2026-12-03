@@ -84,6 +84,7 @@ import ani.dantotsu.snackString
 import ani.dantotsu.themes.ThemeManager
 import ani.dantotsu.tryWith
 import ani.dantotsu.util.customAlertDialog
+import ani.dantotsu.util.Logger
 import com.alexvasilkov.gestures.views.GestureFrameLayout
 import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
@@ -167,6 +168,9 @@ class MangaReaderActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        if (::media.isInitialized && ::chapter.isInitialized) {
+            Logger.log("Manga reader paused: chapter=${chapter.link}, finishing=$isFinishing")
+        }
         if (::media.isInitialized && ::chapter.isInitialized && maxChapterPage > 0L) {
             KotatsuContinueReading.updateProgress(this, media.id, chapter.link, chapter.number, chapter.title, currentChapterPage.coerceAtLeast(1L), maxChapterPage)
         }
@@ -174,6 +178,10 @@ class MangaReaderActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        Logger.log(
+            "Manga reader destroyed: finishing=$isFinishing, changingConfigurations=$isChangingConfigurations, " +
+                "chapter=${if (::chapter.isInitialized) chapter.link else "not-initialized"}"
+        )
         mangaCache.clear()
         if (DiscordServiceRunningSingleton.running) {
             DiscordServiceRunningSingleton.running = false
@@ -473,11 +481,21 @@ class MangaReaderActivity : AppCompatActivity() {
             }
         }
 
-        scope.launch(Dispatchers.IO) {
-            model.loadMangaChapterImages(
-                chapter,
-                media.selected!!
+        // ChapterLoaderDialog has already fetched and attached the first chapter's pages
+        // before launching this Activity. Re-fetching here was redundant and could race the
+        // reader's first adapter bind on slower Android 7 devices. Reuse those pages directly.
+        if (chapter.images().isNotEmpty()) {
+            Logger.log(
+                "Manga reader reusing preloaded pages: chapter=${chapter.link}, " +
+                    "pages=${chapter.images().size}"
             )
+            model.setMangaChapter(chapter)
+        } else {
+            Logger.log("Manga reader has no preloaded pages; fetching chapter=${chapter.link}")
+            scope.launch(Dispatchers.IO) {
+                val loaded = model.loadMangaChapterImages(chapter, media.selected!!)
+                Logger.log("Manga reader initial page fetch completed: chapter=${chapter.link}, success=$loaded")
+            }
         }
     }
 
