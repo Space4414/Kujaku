@@ -167,6 +167,7 @@ enum class PrefName(val data: Pref) {
     LongClickImage(Pref(Location.Reader, Boolean::class, true)),
     CropBorders(Pref(Location.Reader, Boolean::class, false)),
     CropBorderThreshold(Pref(Location.Reader, Int::class, 10)),
+    DownscaleReaderImages(Pref(Location.Reader, Boolean::class, false)),
 
     //Novel Reader
     CurrentThemeName(Pref(Location.NovelReader, String::class, "Default")),
