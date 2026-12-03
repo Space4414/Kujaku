@@ -367,6 +367,8 @@ class KotatsuMangaLoaderContext(
         val verificationStartedAt = SystemClock.elapsedRealtime()
         val target = runCatching { url.toHttpUrl() }.getOrNull()
         val targetLabel = target?.let { "${it.host}${it.encodedPath}" } ?: "unknown-host"
+        // Match Tsuki: a clearance cookie only completes this challenge when it is new.
+        val previousClearance = target?.let { KotatsuCloudflare.clearance(it) }
         Logger.log("Kotatsu verification started: $targetLabel")
         // Kotatsu may issue several requests together (catalogue, filters and icons).
         // Serialize challenges so they cannot overwrite the single pending callback
@@ -409,6 +411,7 @@ class KotatsuMangaLoaderContext(
                                 .putExtra("url", url)
                                 .putExtra("user_agent", userAgent?.takeIf { it.isNotBlank() } ?: getDefaultUserAgent())
                                 .putExtra("intercept_headers", interceptHeaders)
+                                .putExtra("previous_clearance", previousClearance)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
                     }.onFailure {
@@ -434,8 +437,12 @@ class KotatsuMangaLoaderContext(
                 }
                 CookieManager.getInstance().flush()
                 val gotClearance = target?.let { KotatsuCloudflare.clearance(it) } != null
-                if (!gotClearance) recent.add(SystemClock.elapsedRealtime()) else recent.clear()
-                verifiedHosts[host] = SystemClock.elapsedRealtime()
+                if (!gotClearance) {
+                    recent.add(SystemClock.elapsedRealtime())
+                } else {
+                    recent.clear()
+                    verifiedHosts[host] = SystemClock.elapsedRealtime()
+                }
                 Logger.log(
                     "Kotatsu verification completed: $targetLabel, clearance=$gotClearance, " +
                         "elapsed=${SystemClock.elapsedRealtime() - verificationStartedAt}ms"
