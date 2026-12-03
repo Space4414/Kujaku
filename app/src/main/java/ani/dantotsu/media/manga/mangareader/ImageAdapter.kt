@@ -74,7 +74,9 @@ open class ImageAdapter(
         val kotatsuData = if (transforms.isEmpty()) mangaCache.get(link.url) else null
         val cachedPage = kotatsuData?.fetchToCacheFile(activity)
 
-        if (cachedPage != null && cachedPage.mimeType?.contains("avif", true) != true &&
+        val downscaleEnabled = PrefManager.getVal(PrefName.DownscaleReaderImages)
+        if (cachedPage != null && !downscaleEnabled &&
+            cachedPage.mimeType?.contains("avif", true) != true &&
             cachedPage.file.extension.lowercase() != "avif"
         ) {
             // Keep the compressed source on disk. SSIV reads only the visible image tiles,
@@ -93,7 +95,7 @@ open class ImageAdapter(
                 KotatsuImageDecoder.decode(
                     cachedPage.file.readBytes(),
                     cachedPage.mimeType,
-                    downscale = PrefManager.getVal(PrefName.DownscaleReaderImages)
+                    downscale = downscaleEnabled
                 )
             } else {
                 loadBitmap(position, parent)
