@@ -8,11 +8,21 @@ on:
         required: false
         type: string
         default: ''
+      source_ref:
+        description: 'Optional branch, tag, or commit to build (blank uses the selected workflow ref)'
+        required: false
+        type: string
+        default: ''
       release_notes:
         description: 'Optional notes for this Beta release'
         required: false
         type: string
         default: ''
+      test_only:
+        description: 'Build a signed manga-only Beta APK for testing without creating a tag or release'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,12 +33,13 @@ concurrency:
 
 jobs:
   build:
-    name: Build and publish F-Droid Beta
+    name: Build F-Droid manga-only Beta
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.source_ref || github.ref }}
           fetch-depth: 0
 
       - name: Set up JDK 17
@@ -50,6 +61,7 @@ jobs:
       - name: Configure production signing key
         env:
           CUSTOM_VERSION: ${{ inputs.version_number }}
+          TEST_ONLY: ${{ inputs.test_only }}
           KEYSTORE_FILE_B64: ${{ secrets.KEYSTORE_FILE }}
           KEYSTORE_PASSWORD_SECRET: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS_SECRET: ${{ secrets.KEY_ALIAS }}
@@ -58,7 +70,7 @@ jobs:
           set -euo pipefail
           for name in KEYSTORE_FILE_B64 KEYSTORE_PASSWORD_SECRET KEY_ALIAS_SECRET KEY_PASSWORD_SECRET; do
             if [[ -z "${!name}" ]]; then
-              echo "::error::Missing required signing secret: ${name}. Add the Kujaku production signing secrets before publishing releases."
+              echo "::error::Missing required signing secret: ${name}. Add the Kujaku production signing secrets before building Beta APKs."
               exit 1
             fi
           done
@@ -77,29 +89,36 @@ jobs:
             fi
             VERSION_CORE="$CUSTOM_VERSION"
           fi
-          if git ls-remote --exit-code --tags origin "refs/tags/beta-v$VERSION_CORE" >/dev/null 2>&1; then
+          if [[ "$TEST_ONLY" != "true" ]] && git ls-remote --exit-code --tags origin "refs/tags/beta-v$VERSION_CORE" >/dev/null 2>&1; then
             echo "::error::Beta version already exists"
             exit 1
+          fi
+          if [[ "$TEST_ONLY" == "true" ]]; then
+            VERSION_NAME="$VERSION_CORE"
+            if [[ "$VERSION_NAME" != *"-beta"* ]]; then VERSION_NAME="$VERSION_NAME-beta"; fi
+          else
+            VERSION_NAME="$VERSION_CORE - Beta"
           fi
           {
             echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/kujaku-release.jks"
             echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD_SECRET"
             echo "KEY_ALIAS=$KEY_ALIAS_SECRET"
             echo "KEY_PASSWORD=$KEY_PASSWORD_SECRET"
-          echo "VERSION_NAME=$VERSION_CORE - Beta"
-          echo "RELEASE_TAG=beta-v$VERSION_CORE"
-          echo "VERSION_CODE=$(($(date +%s) / 60 + 1000000000))"
+            echo "VERSION_NAME=$VERSION_NAME"
+            echo "RELEASE_TAG=beta-v$VERSION_CORE"
+            echo "VERSION_CODE=$(($(date +%s) / 60 + 1000000000))"
           } >> "$GITHUB_ENV"
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Build Beta APK
+      - name: Build manga-only Beta APK
         env:
           CI: 'true'
         run: ./gradlew assembleFdroidBeta --stacktrace --no-configuration-cache --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process -Dorg.gradle.jvmargs='-Xmx5g -Dfile.encoding=UTF-8'
 
       - name: Generate beta changelog
+        if: ${{ !inputs.test_only }}
         env:
           RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
@@ -120,11 +139,13 @@ jobs:
           } > beta-changelog.md
 
       - name: Push versioned Beta tag
+        if: ${{ !inputs.test_only }}
         run: |
           git tag "$RELEASE_TAG" "$GITHUB_SHA"
           git push origin "refs/tags/$RELEASE_TAG"
 
       - name: Create Beta draft release
+        if: ${{ !inputs.test_only }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
@@ -137,10 +158,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload Beta Actions artifact
+      - name: Upload manga-only Beta Actions artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kujaku-beta-${{ github.run_number }}
+          name: kujaku-beta-${{ inputs.test_only && 'manga-only-test' || 'release' }}-${{ github.run_number }}
           path: app/build/outputs/apk/fdroid/beta/*.apk
           if-no-files-found: error
           retention-days: 30

@@ -18,6 +18,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebResourceRequest
 import ani.dantotsu.defaultHeaders
+import ani.dantotsu.util.Logger
 import com.google.gson.JsonParser
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.coroutines.Dispatchers
@@ -73,45 +74,62 @@ class KotatsuMangaLoaderContext(
 
     override val httpClient = networkHelper.client.newBuilder()
         .addInterceptor { chain ->
-            // Older Kujaku builds may have saved Cloudflare clearance in Android's
-            // WebView cookie store rather than OkHttp's jar. Import it before requests.
-            syncWebViewCookies(chain.request().url.toString())
-            // Keep the start time so concurrent requests that were already in flight
-            // during a successful challenge can reuse that verification, while a later
-            // request rejected by Cloudflare forces a fresh challenge.
+            val request = chain.request()
             val requestStartedAt = SystemClock.elapsedRealtime()
-            val response = chain.proceed(chain.request())
-            // Cloudflare frequently serves its interstitial as HTTP 200, not only
-            // 403/429/503. Inspect a bounded HTML preview on every response so those
-            // pages are not mistaken for a valid (but empty) catalogue or chapter.
-            val bodyPreview = runCatching { response.peekBody(96 * 1024).string() }.getOrDefault("")
-            val challenge = response.header("cf-mitigated").equals("challenge", ignoreCase = true) ||
-                bodyPreview.containsAny(
-                    "challenge-platform",
-                    "cdn-cgi/challenge-platform",
-                    "cf-chl-",
-                    "__cf_chl",
-                    "cf-turnstile",
-                    "turnstile",
-                    "Just a moment",
-                    "Performing security verification",
-                    "Enable JavaScript and cookies",
-                    "Verify you are human",
-                )
-            if (!challenge) return@addInterceptor response
-            response.close()
-            if (!allowBrowserVerification) throw KotatsuVerificationRequired()
-            verifyInBrowser(chain.request().url.toString(), requestStartedAt)
+            val response = chain.proceed(request)
+            val elapsedMs = SystemClock.elapsedRealtime() - requestStartedAt
+            val requestLabel = "${request.method} ${request.url.host}${request.url.encodedPath}"
+            // Strict, Tsuki-style detection: only a real challenge response (cf-mitigated header,
+            // or 403/503 from Cloudflare with an interstitial page) counts. Normal pages that
+            // merely embed Cloudflare scripts must pass through untouched.
+            when (KotatsuCloudflare.check(response)) {
+                KotatsuCloudflare.Protection.BLOCKED -> {
+                    Logger.log("Kotatsu Cloudflare block: $requestLabel, HTTP ${response.code}")
+                    response.close()
+                    throw KotatsuCloudflareBlocked(request.url.toString())
+                }
+                KotatsuCloudflare.Protection.CAPTCHA -> {
+                    Logger.log(
+                        "Kotatsu Cloudflare challenge: $requestLabel, HTTP ${response.code}, " +
+                            "cf-mitigated=${response.header("cf-mitigated")}, elapsed=${elapsedMs}ms"
+                    )
+                    response.close()
+                    if (!allowBrowserVerification) throw KotatsuVerificationRequired()
+                    verifyInBrowser(
+                        request.url.toString(),
+                        requestStartedAt,
+                        userAgent = request.header("User-Agent"),
+                        interceptHeaders = interceptCloudflareHeaders,
+                    )
+                }
+                KotatsuCloudflare.Protection.NONE -> {
+                    if (elapsedMs >= 1500L) {
+                        Logger.log("Kotatsu slow HTTP request: $requestLabel, HTTP ${response.code}, ${elapsedMs}ms")
+                    }
+                    response
+                }
+            }
         }.build()
     override val cookieJar: CookieJar = networkHelper.cookieJar
 
     override fun getConfig(source: MangaSource): MangaSourceConfig =
         KotatsuSourceConfig(appContext, source)
 
-    override fun getDefaultUserAgent(): String =
-        runCatching { defaultHeaders["User-Agent"] }.getOrNull()
+    /**
+     * The device's real WebView user agent (minus the "; wv" marker), as Tsuki does. Cloudflare
+     * binds cf_clearance to the UA and cross-checks it against what the browser reports in JS,
+     * so a spoofed UA that differs from the installed WebView makes challenges fail or loop.
+     */
+    private val webViewUserAgent: String by lazy {
+        runCatching { WebSettings.getDefaultUserAgent(appContext) }.getOrNull()
+            ?.replace(Regex(";\\s*wv\\)"), ")")
+            ?.replace(Regex("\\s*\\bwv\\b"), "")
             ?.takeIf { it.isNotBlank() }
-            ?: WebSettings.getDefaultUserAgent(appContext)
+            ?: runCatching { defaultHeaders["User-Agent"] }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+    }
+
+    override fun getDefaultUserAgent(): String = webViewUserAgent
 
     override fun getPreferredLocales(): List<Locale> = listOf(Locale.getDefault())
 
@@ -285,50 +303,23 @@ class KotatsuMangaLoaderContext(
         }
     }
 
-    private fun configureWebViewCookies(webView: WebView, url: String) {
+    /**
+     * OkHttp's jar ([NetworkHelper.cookieJar]) reads and writes android.webkit.CookieManager
+     * directly, so WebViews and OkHttp already share one cookie store. Copying cookies between
+     * them (as earlier builds did) only created duplicate host-scoped copies of cf_clearance,
+     * which Cloudflare rejects. Just make sure WebViews accept cookies.
+     */
+    private fun configureWebViewCookies(webView: WebView, @Suppress("UNUSED_PARAMETER") url: String) {
         val manager = CookieManager.getInstance()
         manager.setAcceptCookie(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             manager.setAcceptThirdPartyCookies(webView, true)
         }
-        val target = runCatching { url.toHttpUrl() }.getOrNull() ?: return
-        networkHelper.cookieJar.loadForRequest(target).forEach { cookie ->
-            manager.setCookie(target.toString(), cookie.toString())
-        }
-        manager.flush()
     }
 
-    private fun persistWebViewCookies(url: String) = syncWebViewCookies(url)
-
-    /**
-     * Keep Android WebView and OkHttp cookie stores in sync. CookieManager.getCookie()
-     * omits Path/Domain attributes, so rebuild cookies with Path=/ to make clearance
-     * available to source catalogue, manga-detail, chapter and image requests.
-     */
-    private fun syncWebViewCookies(url: String) {
-        val target = runCatching { url.toHttpUrl() }.getOrNull() ?: return
-        val manager = CookieManager.getInstance()
-        manager.setAcceptCookie(true)
-        val cookies = manager.getCookie(url).orEmpty().split(";").mapNotNull { raw ->
-            val pair = raw.trim()
-            if (pair.isEmpty() || !pair.contains("=")) return@mapNotNull null
-            val name = pair.substringBefore("=")
-            val attributes = buildString {
-                append(pair)
-                if (!name.startsWith("__Host-")) {
-                    append("; Domain=")
-                    append(target.host)
-                }
-                append("; Path=/")
-                if (target.isHttps) append("; Secure")
-            }
-            Cookie.parse(target, attributes)
-        }
-        if (cookies.isNotEmpty()) networkHelper.cookieJar.saveFromResponse(target, cookies)
+    private fun persistWebViewCookies(@Suppress("UNUSED_PARAMETER") url: String) {
+        CookieManager.getInstance().flush()
     }
-
-    private fun String.containsAny(vararg markers: String): Boolean =
-        markers.any { contains(it, ignoreCase = true) }
 
     private fun matchesInterceptionFilter(script: String?, requestUrl: String): Boolean {
         if (script.isNullOrBlank()) return true
@@ -356,6 +347,10 @@ class KotatsuMangaLoaderContext(
         }
     }
 
+    /** Set by [KotatsuMangaParser] when the source declares ConfigKey.InterceptCloudflare. */
+    @Volatile
+    var interceptCloudflareHeaders: Boolean = false
+
     override fun requestBrowserAction(parser: KotatsuParser, url: String): Nothing =
         verifyInBrowser(url, requestStartedAt = null, force = true)
 
@@ -363,26 +358,43 @@ class KotatsuMangaLoaderContext(
         url: String,
         requestStartedAt: Long? = null,
         force: Boolean = false,
+        userAgent: String? = null,
+        interceptHeaders: Boolean = false,
     ): Nothing {
         check(Looper.myLooper() != Looper.getMainLooper()) {
             "Browser verification cannot block the main thread"
         }
+        val verificationStartedAt = SystemClock.elapsedRealtime()
+        val target = runCatching { url.toHttpUrl() }.getOrNull()
+        val targetLabel = target?.let { "${it.host}${it.encodedPath}" } ?: "unknown-host"
+        Logger.log("Kotatsu verification started: $targetLabel")
         // Kotatsu may issue several requests together (catalogue, filters and icons).
         // Serialize challenges so they cannot overwrite the single pending callback
         // or launch multiple verification Activities on top of one another.
         verificationLock.withLock {
-            // A clearance cookie may be stale or explicitly rejected by Cloudflare.
-            // Its presence alone must never suppress the verification UI. Only reuse a
-            // verification completed *after this request began*, which identifies a
-            // concurrent request that was already in flight during that same challenge.
-            val target = runCatching { url.toHttpUrl() }.getOrNull()
             val host = target?.host ?: url
             val completedAt = verifiedHosts[host]
+            // Reuse a verification that finished *after* this request began: it was already in
+            // flight during that same challenge. A later rejection forces a fresh challenge.
             if (!force && requestStartedAt != null &&
                 completedAt != null && completedAt > requestStartedAt
             ) {
                 throw KotatsuVerificationComplete()
             }
+            // Loop guard: if we keep being challenged right after "succeeding", stop asking
+            // instead of bouncing the user between the site and the app forever.
+            val recent = failedAttempts.getOrPut(host) { mutableListOf() }
+            val now = SystemClock.elapsedRealtime()
+            recent.removeAll { now - it > 3 * 60_000L }
+            if (recent.size >= MAX_UNCLEARED_ATTEMPTS) {
+                recent.clear()
+                Logger.log("Kotatsu verification loop detected for $host; giving up")
+                throw KotatsuVerificationCancelled()
+            }
+            // Drop stale/duplicate Cloudflare cookies so the next cf_clearance is unambiguous,
+            // and so a leftover value is never mistaken for a fresh solve.
+            target?.let { runCatching { KotatsuCloudflare.clearCloudflareCookies(it) } }
+
             val latch = CountDownLatch(1)
             val verified = AtomicReference(false)
             KotatsuVerificationActivity.pending.set { success ->
@@ -395,6 +407,8 @@ class KotatsuMangaLoaderContext(
                         appContext.startActivity(
                             Intent(appContext, KotatsuVerificationActivity::class.java)
                                 .putExtra("url", url)
+                                .putExtra("user_agent", userAgent?.takeIf { it.isNotBlank() } ?: getDefaultUserAgent())
+                                .putExtra("intercept_headers", interceptHeaders)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
                     }.onFailure {
@@ -402,13 +416,30 @@ class KotatsuMangaLoaderContext(
                         latch.countDown()
                     }
                 }
-                if (!latch.await(120, TimeUnit.SECONDS) || !verified.get()) {
+                val deadline = SystemClock.elapsedRealtime() + 120_000L
+                var signalled = false
+                while (!signalled && SystemClock.elapsedRealtime() < deadline) {
+                    signalled = latch.await(500, TimeUnit.MILLISECONDS)
+                    if (Thread.currentThread().isInterrupted) {
+                        Logger.log("Kotatsu verification interrupted: $targetLabel")
+                        throw InterruptedException("Kotatsu verification wait interrupted")
+                    }
+                }
+                if (!signalled || !verified.get()) {
+                    Logger.log(
+                        "Kotatsu verification cancelled or timed out: $targetLabel, " +
+                            "elapsed=${SystemClock.elapsedRealtime() - verificationStartedAt}ms"
+                    )
                     throw KotatsuVerificationCancelled()
                 }
-                // Import the newly issued clearance cookie before retrying the source
-                // request, then record when this host's challenge was actually solved.
-                syncWebViewCookies(url)
+                CookieManager.getInstance().flush()
+                val gotClearance = target?.let { KotatsuCloudflare.clearance(it) } != null
+                if (!gotClearance) recent.add(SystemClock.elapsedRealtime()) else recent.clear()
                 verifiedHosts[host] = SystemClock.elapsedRealtime()
+                Logger.log(
+                    "Kotatsu verification completed: $targetLabel, clearance=$gotClearance, " +
+                        "elapsed=${SystemClock.elapsedRealtime() - verificationStartedAt}ms"
+                )
                 // The upstream contract is Nothing. Retry must occur at the caller.
                 throw KotatsuVerificationComplete()
             } finally {
@@ -460,6 +491,8 @@ class KotatsuMangaLoaderContext(
         // In-memory only: cookies restored from a previous app version/session are
         // deliberately not trusted as proof that Cloudflare still accepts them.
         private val verifiedHosts = ConcurrentHashMap<String, Long>()
+        private val failedAttempts = ConcurrentHashMap<String, MutableList<Long>>()
+        private const val MAX_UNCLEARED_ATTEMPTS = 2
     }
 
     private class KotatsuSourceConfig(

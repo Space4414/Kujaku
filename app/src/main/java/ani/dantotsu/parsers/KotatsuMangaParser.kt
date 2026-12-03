@@ -3,6 +3,7 @@
 package ani.dantotsu.parsers
 
 import ani.dantotsu.App
+import android.os.SystemClock
 import ani.dantotsu.FileUrl
 import ani.dantotsu.media.manga.ImageData
 import ani.dantotsu.media.manga.MangaCache
@@ -54,7 +55,18 @@ class KotatsuMangaParser(
         KotatsuMangaLoaderContext(context, allowBrowserVerification)
     }
 
-    private val kotatsuParser by lazy { loaderContext.newParserInstance(kotatsuSource) }
+    private val kotatsuParser by lazy {
+        loaderContext.newParserInstance(kotatsuSource).also { parser ->
+            // Sources that declare ConfigKey.InterceptCloudflare need the verification WebView's
+            // main request replayed without WebView-identifying headers (as Tsuki does).
+            loaderContext.interceptCloudflareHeaders = runCatching {
+                val keys = ArrayList<org.koitharu.kotatsu.parsers.config.ConfigKey<*>>()
+                parser.onCreateConfig(keys)
+                keys.filterIsInstance<org.koitharu.kotatsu.parsers.config.ConfigKey.InterceptCloudflare>()
+                    .firstOrNull()?.defaultValue == true
+            }.getOrDefault(false)
+        }
+    }
     private val downloadClient: OkHttpClient by lazy {
         loaderContext.httpClient.newBuilder().addInterceptor(kotatsuParser).build()
     }
@@ -152,22 +164,36 @@ class KotatsuMangaParser(
         mangaLink: String,
         extra: Map<String, String>?,
         sManga: SManga,
-    ): List<MangaChapter> = try {
-        withContext(Dispatchers.IO) { retryVerification {
-            val details = kotatsuParser.getDetails(toKotatsuManga(mangaLink, extra, sManga))
-            updateSManga(sManga, details)
-            details.chapters.orEmpty().map(::toKujakuChapter)
+    ): List<MangaChapter> {
+        val startedAt = SystemClock.elapsedRealtime()
+        return try {
+            withContext(Dispatchers.IO) {
+                retryVerification {
+                    val details = kotatsuParser.getDetails(toKotatsuManga(mangaLink, extra, sManga))
+                    updateSManga(sManga, details)
+                    details.chapters.orEmpty().map(::toKujakuChapter).also { chapters ->
+                        Logger.log(
+                            "Kotatsu chapter load: ${kotatsuSource.name}, ${chapters.size} chapters, " +
+                                "${SystemClock.elapsedRealtime() - startedAt}ms"
+                        )
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Logger.log(
+                "Kotatsu chapter load failed: ${kotatsuSource.name} after " +
+                    "${SystemClock.elapsedRealtime() - startedAt}ms"
+            )
+            Logger.log(error)
+            emptyList()
         }
-    } } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        Logger.log(error)
-        emptyList()
     }
 
     override suspend fun loadImages(chapterLink: String, sChapter: SChapter): List<MangaImage> = try {
         withContext(Dispatchers.IO) { retryVerification {
-            val headers = kotatsuParser.getRequestHeaders()
+            val headers = getImageRequestHeaders(sChapter.url)
             kotatsuParser.getPages(sChapter.toKotatsuChapter()).mapIndexed { index, page ->
                 val imageUrl = kotatsuParser.getPageUrl(page)
                 val readerPage = Page(index, page.url, imageUrl)
@@ -181,6 +207,9 @@ class KotatsuMangaParser(
                         imageUrl = imageUrl,
                         headers = headers,
                         client = downloadClient,
+                        requestExecutor = { client, request ->
+                            retryVerification { client.newCall(request).execute() }
+                        },
                     ),
                 )
 
@@ -199,7 +228,7 @@ class KotatsuMangaParser(
 
     override suspend fun imageList(sChapter: SChapter): List<ImageData> = try {
         withContext(Dispatchers.IO) { retryVerification {
-            val headers = kotatsuParser.getRequestHeaders()
+            val headers = getImageRequestHeaders(sChapter.url)
             kotatsuParser.getPages(sChapter.toKotatsuChapter()).mapIndexed { index, page ->
                 val imageUrl = kotatsuParser.getPageUrl(page)
                 ImageData.forKotatsu(
@@ -207,6 +236,9 @@ class KotatsuMangaParser(
                     imageUrl = imageUrl,
                     headers = headers,
                     client = downloadClient,
+                    requestExecutor = { client, request ->
+                        retryVerification { client.newCall(request).execute() }
+                    },
                 )
             }
         }
@@ -215,6 +247,53 @@ class KotatsuMangaParser(
     } catch (error: Exception) {
         Logger.log(error)
         emptyList()
+    }
+
+    /**
+     * Build source-aware headers for parser image requests.
+     *
+     * Parsers may provide their own Referer or User-Agent. Keep those values intact;
+     * only fill the gaps with the source root and Kujaku's configured default UA.
+     */
+    private fun getImageRequestHeaders(chapterUrl: String? = null): Headers {
+        val parserHeaders = kotatsuParser.getRequestHeaders()
+        val builder = parserHeaders.newBuilder()
+
+        if (parserHeaders["User-Agent"].isNullOrBlank()) {
+            builder.set("User-Agent", loaderContext.getDefaultUserAgent())
+        }
+
+        if (parserHeaders["Referer"].isNullOrBlank()) {
+            val referer = runCatching {
+                val domain = kotatsuParser.domain
+                // Manhwa18's image host may validate the page that embeds each image,
+                // not only the source homepage. Use the chapter URL for this source.
+                if (chapterUrl != null &&
+                    domain.removePrefix("www.").equals("manhwa18.cc", ignoreCase = true)
+                ) {
+                    // This source's image host validates the chapter page that embeds
+                    // each page image. For covers, fall back to the source root below.
+                    absoluteUrl(chapterUrl).toHttpUrl().toString()
+                } else {
+                    val sourceUrl = if (
+                        domain.startsWith("http://", ignoreCase = true) ||
+                        domain.startsWith("https://", ignoreCase = true)
+                    ) domain else "https://$domain"
+                    sourceUrl.toHttpUrl().newBuilder()
+                        .encodedPath("/")
+                        .query(null)
+                        .fragment(null)
+                        .build()
+                        .toString()
+                }
+            }.getOrNull()
+
+            if (!referer.isNullOrBlank()) {
+                builder.set("Referer", referer)
+            }
+        }
+
+        return builder.build()
     }
 
     private suspend fun <T> retryVerification(block: suspend () -> T): T {
@@ -237,7 +316,10 @@ class KotatsuMangaParser(
             thumbnail_url = manga.coverUrl ?: manga.largeCoverUrl
             initialized = true
         }
-        val headers = kotatsuParser.getRequestHeaders().toKujakuHeaders()
+        // Covers use the same source-aware defaults as reader pages. The chapter
+        // URL override is intentionally omitted here, so Manhwa18 covers use the
+        // source root rather than an unrelated chapter Referer.
+        val headers = getImageRequestHeaders().toKujakuHeaders()
         val extra = mutableMapOf(
             EXTRA_ID to manga.id.toString(),
             EXTRA_PUBLIC_URL to manga.publicUrl,

@@ -13,12 +13,14 @@ import ani.dantotsu.snackString
 import ani.dantotsu.util.Logger
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.FileOutputStream
 
 class ImageData private constructor(
@@ -26,7 +28,11 @@ class ImageData private constructor(
     val source: HttpSource?,
     private val kotatsuRequest: KotatsuRequest?,
 ) {
-    private data class KotatsuRequest(val client: OkHttpClient, val request: Request)
+    private data class KotatsuRequest(
+        val client: OkHttpClient,
+        val request: Request,
+        val requestExecutor: suspend (OkHttpClient, Request) -> Response,
+    )
 
     constructor(page: Page, source: HttpSource) : this(page, source, null)
 
@@ -36,19 +42,40 @@ class ImageData private constructor(
     ): Bitmap? = withContext(Dispatchers.IO) {
         try {
             val response = kotatsuRequest?.let { request ->
-                request.client.newCall(request.request).execute()
+                request.requestExecutor(request.client, request.request)
             } ?: run {
                 val source = httpSource ?: return@withContext null
                 source.getImage(page)
             }
             response.use { result ->
                 if (!result.isSuccessful) {
-                    Logger.log("Image request failed: " + result.code + " " + result.message)
+                    val referer = result.request.header("Referer")
+                    val contentType = result.header("Content-Type")
+                    Logger.log(
+                        "Image request failed: HTTP ${result.code} ${result.message} ${result.request.url} " +
+                            "(referer=$referer, content-type=$contentType)"
+                    )
                     return@withContext null
                 }
-                val body = result.body ?: return@withContext null
-                BitmapFactory.decodeStream(body.byteStream())
+                val body = result.body ?: run {
+                    Logger.log("Image request returned an empty body: ${result.code} ${result.request.url}")
+                    return@withContext null
+                }
+                val contentType = body.contentType()?.toString() ?: "unknown"
+                val contentLength = body.contentLength()
+                val bitmap = BitmapFactory.decodeStream(body.byteStream())
+                if (bitmap == null) {
+                    Logger.log(
+                        "Image decode failed: HTTP ${result.code} ${result.request.url} " +
+                            "(content-type=$contentType, content-length=$contentLength)"
+                    )
+                }
+                bitmap
             }
+        } catch (cancelled: CancellationException) {
+            // A cancelled reader/download request is not an image failure. Preserve
+            // structured cancellation so a newer chapter load is not affected.
+            throw cancelled
         } catch (e: Exception) {
             Logger.log("An error occurred: " + e.message)
             snackString("An error occurred: " + e.message)
@@ -62,9 +89,10 @@ class ImageData private constructor(
             imageUrl: String,
             headers: Headers,
             client: OkHttpClient,
+            requestExecutor: suspend (OkHttpClient, Request) -> Response,
         ): ImageData {
             val request = Request.Builder().url(imageUrl).headers(headers).build()
-            return ImageData(page, null, KotatsuRequest(client, request))
+            return ImageData(page, null, KotatsuRequest(client, request, requestExecutor))
         }
     }
 }
