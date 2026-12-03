@@ -161,6 +161,7 @@ private object KotatsuPageDiskCache {
         mutex.withLock {
             findCachedFile(directory, key)?.let { cached ->
                 cached.setLastModified(System.currentTimeMillis())
+                evictOldEntries(directory, cached)
                 Logger.log("Kotatsu page cache hit: ${cached.name}, bytes=${cached.length()}")
                 return@withLock ImageData.CachedPageFile(cached, mimeFromExtension(cached.extension))
             }
