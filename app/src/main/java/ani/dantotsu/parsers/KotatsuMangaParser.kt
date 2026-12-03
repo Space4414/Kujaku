@@ -55,7 +55,18 @@ class KotatsuMangaParser(
         KotatsuMangaLoaderContext(context, allowBrowserVerification)
     }
 
-    private val kotatsuParser by lazy { loaderContext.newParserInstance(kotatsuSource) }
+    private val kotatsuParser by lazy {
+        loaderContext.newParserInstance(kotatsuSource).also { parser ->
+            // Sources that declare ConfigKey.InterceptCloudflare need the verification WebView's
+            // main request replayed without WebView-identifying headers (as Tsuki does).
+            loaderContext.interceptCloudflareHeaders = runCatching {
+                val keys = ArrayList<org.koitharu.kotatsu.parsers.config.ConfigKey<*>>()
+                parser.onCreateConfig(keys)
+                keys.filterIsInstance<org.koitharu.kotatsu.parsers.config.ConfigKey.InterceptCloudflare>()
+                    .firstOrNull()?.defaultValue == true
+            }.getOrDefault(false)
+        }
+    }
     private val downloadClient: OkHttpClient by lazy {
         loaderContext.httpClient.newBuilder().addInterceptor(kotatsuParser).build()
     }
