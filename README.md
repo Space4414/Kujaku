@@ -54,28 +54,91 @@ Feature availability may depend on external services, sources, and your device.
 
 ## Screenshots
 
+<p align="center"><sub>Tap a section to expand it.</sub></p>
+
+<details>
+<summary><b>🎨 UI</b> <sub>· 4 screenshots</sub></summary>
+
+<table width="100%">
+<tr>
+<td align="center" width="25%"><img src="screenshots/UI/UI%201.png" width="100%" alt="UI 1"/><br/><sub>UI 1</sub></td>
+<td align="center" width="25%"><img src="screenshots/UI/UI%202.png" width="100%" alt="UI 2"/><br/><sub>UI 2</sub></td>
+<td align="center" width="25%"><img src="screenshots/UI/UI%203.png" width="100%" alt="UI 3"/><br/><sub>UI 3</sub></td>
+<td align="center" width="25%"><img src="screenshots/UI/UI%204.png" width="100%" alt="UI 4"/><br/><sub>UI 4</sub></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>📴 Local Mode</b> <sub>· 2 screenshots</sub></summary>
+
+<table width="100%">
+<tr>
+<td align="center" width="50%"><img src="screenshots/Local%20Mode/Local%20Mode%201.png" width="100%" alt="Local Mode 1"/><br/><sub>Local Mode 1</sub></td>
+<td align="center" width="50%"><img src="screenshots/Local%20Mode/Local%20Mode%20Homescreen.png" width="100%" alt="Local Mode Homescreen"/><br/><sub>Local Mode Homescreen</sub></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>📚 Kotatsu Sources</b> <sub>· 3 screenshots</sub></summary>
+
+<table width="100%">
+<tr>
+<td align="center" width="33%"><img src="screenshots/Kotatsu%20Sources/Kotatsu%20Source%20UI%201.png" width="100%" alt="Kotatsu Source UI 1"/><br/><sub>Kotatsu Source UI 1</sub></td>
+<td align="center" width="33%"><img src="screenshots/Kotatsu%20Sources/Kotatsu%20Source%20UI%202.png" width="100%" alt="Kotatsu Source UI 2"/><br/><sub>Kotatsu Source UI 2</sub></td>
+<td align="center" width="33%"><img src="screenshots/Kotatsu%20Sources/Kotatsu%20Source%27s%20List.png" width="100%" alt="Kotatsu Source's List"/><br/><sub>Kotatsu Source's List</sub></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>📖 Manga Page &amp; Manga Reader</b> <sub>· 5 screenshots</sub></summary>
+
+<table width="100%">
+<tr>
+<td align="center" width="33%"><img src="screenshots/Manga%20Page%20%26%20Manga%20Reader/Manga%20Page.png" width="100%" alt="Manga Page"/><br/><sub>Manga Page</sub></td>
+<td align="center" width="33%"><img src="screenshots/Manga%20Page%20%26%20Manga%20Reader/Manga%20Reader%201.png" width="100%" alt="Manga Reader 1"/><br/><sub>Manga Reader 1</sub></td>
+<td align="center" width="33%"><img src="screenshots/Manga%20Page%20%26%20Manga%20Reader/Manga%20Reader%202.png" width="100%" alt="Manga Reader 2"/><br/><sub>Manga Reader 2</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="screenshots/Manga%20Page%20%26%20Manga%20Reader/Reader%20Settings%201.png" width="100%" alt="Reader Settings 1"/><br/><sub>Reader Settings 1</sub></td>
+<td align="center" width="33%"><img src="screenshots/Manga%20Page%20%26%20Manga%20Reader/Reader%20Settings%202.png" width="100%" alt="Reader Settings 2"/><br/><sub>Reader Settings 2</sub></td>
+<td width="33%"></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>📊 Anilist Stats, Tracking &amp; List Editor</b> <sub>· 6 screenshots</sub></summary>
+
+<table width="100%">
+<tr>
+<td align="center" width="33%"><img src="screenshots/Anilist%20Stats%2C%20Tracking%20%26%20List%20Editor/List%20Editor.png" width="100%" alt="List Editor"/><br/><sub>List Editor</sub></td>
+<td align="center" width="33%"><img src="screenshots/Anilist%20Stats%2C%20Tracking%20%26%20List%20Editor/Overall%20Stats.png" width="100%" alt="Overall Stats"/><br/><sub>Overall Stats</sub></td>
+<td align="center" width="33%"><img src="screenshots/Anilist%20Stats%2C%20Tracking%20%26%20List%20Editor/User%27s%20Activity.png" width="100%" alt="User's Activity"/><br/><sub>User's Activity</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="screenshots/Anilist%20Stats%2C%20Tracking%20%26%20List%20Editor/User%27s%20Anime%20List.png" width="100%" alt="User's Anime List"/><br/><sub>User's Anime List</sub></td>
+<td align="center" width="33%"><img src="screenshots/Anilist%20Stats%2C%20Tracking%20%26%20List%20Editor/User%27s%20Detailed%20Stats.png" width="100%" alt="User's Detailed Stats"/><br/><sub>User's Detailed Stats</sub></td>
+<td align="center" width="33%"><img src="screenshots/Anilist%20Stats%2C%20Tracking%20%26%20List%20Editor/User%27s%20Manga%20List.png" width="100%" alt="User's Manga List"/><br/><sub>User's Manga List</sub></td>
+</tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>💬 Discord Rich Presence</b> <sub>· 1 screenshot</sub></summary>
+
 <p align="center">
-  <img src="screenshots/screenshot%201.jpg" width="23%" alt="Kujaku screenshot 1"/>
-  <img src="screenshots/screenshot%202.png" width="23%" alt="Kujaku screenshot 2"/>
-  <img src="screenshots/screenshot%203.jpg" width="23%" alt="Kujaku screenshot 3"/>
-  <img src="screenshots/screenshot%204.jpg" width="23%" alt="Kujaku screenshot 4"/>
+<img src="screenshots/screenshot%2014.png" width="60%" alt="Discord Rich Presence"/><br/><sub>Discord Rich Presence</sub>
 </p>
-<p align="center">
-  <img src="screenshots/screenshot%205.png" width="23%" alt="Kujaku screenshot 5"/>
-  <img src="screenshots/screenshot%206.png" width="23%" alt="Kujaku screenshot 6"/>
-  <img src="screenshots/screenshot%207.png" width="23%" alt="Kujaku screenshot 7"/>
-  <img src="screenshots/screenshot%208.png" width="23%" alt="Kujaku screenshot 8"/>
-</p>
-<p align="center">
-  <img src="screenshots/screenshot%209.jpg" width="23%" alt="Kujaku screenshot 9"/>
-  <img src="screenshots/screenshot%2010.jpg" width="23%" alt="Kujaku screenshot 10"/>
-  <img src="screenshots/screenshot%2011.jpg" width="23%" alt="Kujaku screenshot 11"/>
-  <img src="screenshots/screenshot%2012.jpg" width="23%" alt="Kujaku screenshot 12"/>
-</p>
-<p align="center">
-  <img src="screenshots/screenshot%2013.png" width="23%" alt="Kujaku screenshot 13"/>
-  <img src="screenshots/screenshot%2014.png" width="23%" alt="Kujaku screenshot 14"/>
-</p>
+
+</details>
 
 ## Known issues & roadmap
 
