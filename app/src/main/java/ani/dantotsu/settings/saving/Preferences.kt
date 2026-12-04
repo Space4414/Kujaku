@@ -168,6 +168,8 @@ enum class PrefName(val data: Pref) {
     CropBorders(Pref(Location.Reader, Boolean::class, false)),
     CropBorderThreshold(Pref(Location.Reader, Int::class, 10)),
     DownscaleReaderImages(Pref(Location.Reader, Boolean::class, false)),
+    ReaderPageCacheLimitMB(Pref(Location.Reader, Int::class, 200)),
+    ReaderPageCacheUnlimited(Pref(Location.Reader, Boolean::class, false)),
 
     //Novel Reader
     CurrentThemeName(Pref(Location.NovelReader, String::class, "Default")),
