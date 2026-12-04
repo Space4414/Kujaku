@@ -149,7 +149,7 @@ class ReaderSettingsActivity : AppCompatActivity() {
 
         binding.readerSettingsPageCacheLimit.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
-                val selectedLimit = value.toInt().coerceIn(50, 2048)
+                val selectedLimit = value.toInt().coerceIn(50, 2000)
                 PrefManager.setVal(PrefName.ReaderPageCacheLimitMB, selectedLimit)
                 binding.readerSettingsPageCacheLimitLabel.text =
                     getString(R.string.reader_cache_limit_value, selectedLimit)
