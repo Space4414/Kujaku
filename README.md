@@ -14,7 +14,7 @@
     <img src="https://img.shields.io/github/actions/workflow/status/Space4414/Kujaku/beta.yml?branch=main&style=for-the-badge&logo=github-actions&label=Build" alt="Build status"/>
   </a>
   <img src="https://img.shields.io/badge/Android-5.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 5.0 and newer"/>
-  <img src="https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin"/>
+  <img src="https://img.shields.io/github/languages/top/Space4414/Kujaku?style=for-the-badge&logo=kotlin&logoColor=white" alt="Top language"/>
   <img src="https://img.shields.io/badge/License-UPL-8A2BE2?style=for-the-badge" alt="Unabandon Public License"/>
 </p>
 
@@ -33,10 +33,15 @@
 
 ## What is Kujaku?
 
-**Kujaku** is an open-source Android app for reading manga and tracking anime and manga progress through AniList. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs anime and manga progress with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions, this was done especially for Android 5-7 devices that don't support installing modern extensions.
+**Kujaku** is an open-source Android app for reading manga and tracking anime and manga progress through AniList. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs anime and manga progress with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions. This was done especially for Android 5-7 devices that don't support installing modern extensions.
 
 It's a personal project that I decided to share with the community, so expect an app that's made with care but still growing. This is another **vibe-coded** project of mine so nothing is guaranteed.
 
+## Why Kujaku?
+
+- 📱 **Works on Android 5.0+.** Modern extensions need Android 8+, so older phones get left behind. Kujaku doesn't.
+- 📚 **Sources built in.** No extension repos to hunt down or keep alive.
+- 🔓 **Not limited to AniList.** Read manga, manhwa and more that aren't listed on AniList, and use Local Mode without an account.
 
 ## Features
 
@@ -161,7 +166,7 @@ Feature availability may depend on external services, individual sources, app ve
 </details>
 
 <details>
-<summary><b>📊 Anilist Stats, Tracking &amp; List Editor</b> <sub>· 6 screenshots</sub></summary>
+<summary><b>📊 AniList Stats, Tracking &amp; List Editor</b> <sub>· 6 screenshots</sub></summary>
 
 <table width="100%">
 <tr>
@@ -207,7 +212,7 @@ When Kotatsu Parsers Redo gets updates, Kujaku can pick them up too. Source avai
 
 Choose the build that fits your needs.
 
-- **Stable:** The version for a smooth experience, when available.
+- **Stable:** The version for a smooth experience. Grab it from the [latest release](https://github.com/Space4414/Kujaku/releases/latest) once the first stable is published.
 - **Beta:** Prereleases for testing upcoming versions.
 
 Download published stable and beta builds from [GitHub Releases](https://github.com/Space4414/Kujaku/releases). Alpha builds are for development and are not published as release downloads.
