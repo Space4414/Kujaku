@@ -73,13 +73,22 @@ object KujakuBackupManager {
         }
         val historyArray = historyElement?.asJsonArray ?: JsonArray()
         require(historyArray.size() <= MAX_HISTORY_ENTRIES) { "Backup contains too many reading-history entries." }
+        historyArray.forEach { item ->
+            require(item.isJsonObject) { "A reading-history entry is malformed." }
+            val record = item.asJsonObject
+            require(record.get("sourceKey")?.isJsonPrimitive == true &&
+                record.get("sourceKey").asString.isNotBlank() &&
+                record.get("title")?.isJsonPrimitive == true &&
+                record.get("title").asString.isNotBlank()
+            ) { "A reading-history entry is missing its source or title." }
+            require(record.get("genres")?.isJsonArray == true &&
+                record.get("alternativeTitles")?.isJsonArray == true
+            ) { "A reading-history entry contains invalid manga metadata." }
+        }
 
         // Deserialize and validate every record before changing any local preferences.
         val imported = gson.fromJson<List<KotatsuContinueEntry>>(historyArray, historyType).orEmpty()
         imported.forEach { entry ->
-            require(entry.sourceKey.isNotBlank() && entry.title.isNotBlank()) {
-                "A reading-history entry is missing its source or title."
-            }
             require(entry.page >= 1L && entry.totalPages >= 0L) {
                 "A reading-history entry contains an invalid page position."
             }
