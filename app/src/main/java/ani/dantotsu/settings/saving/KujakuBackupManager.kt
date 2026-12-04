@@ -85,7 +85,7 @@ object KujakuBackupManager {
             }
         }
 
-        check(PreferencePackager.unpack(settingsObject.toString())) {
+        check(PreferencePackager.unpack(settingsObject.toString(), clearExisting = false)) {
             "Kujaku could not restore the settings in this backup."
         }
         KotatsuContinueReading.merge(context, imported)
@@ -109,7 +109,7 @@ object KujakuBackupManager {
                 val preference = preferenceValue.asJsonObject
                 val type = preference.get("type")?.takeUnless { it.isJsonNull }?.asString
                 val value = preference.get("value")
-                require(type in allowedTypes && value != null && !value.isJsonNull) {
+                require(type != null && type in allowedTypes && value != null && !value.isJsonNull) {
                     "Backup contains an unsupported preference value."
                 }
                 val validValue = when (type) {
