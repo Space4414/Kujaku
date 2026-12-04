@@ -94,7 +94,7 @@ class SettingsBackupActivity : AppCompatActivity() {
                     KujakuAutoBackupScheduler.schedule(this, frequency)
                 }.onSuccess {
                     toast(getString(R.string.kujaku_auto_backup_folder_saved))
-                    renderSettings(exportLauncher, importLauncher, folderLauncher)
+                    recreate()
                 }.onFailure {
                     toast(getString(R.string.kujaku_auto_backup_folder_failed, it.message ?: "Unknown error"))
                 }
