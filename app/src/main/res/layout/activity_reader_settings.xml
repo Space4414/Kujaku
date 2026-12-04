@@ -470,7 +470,7 @@
                     android:id="@+id/readerSettingsPageCacheUnlimited"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:drawableStart="@drawable/ic_round_all_inclusive_24"
+                    android:drawableStart="@drawable/ic_round_high_quality_24"
                     android:drawablePadding="16dp"
                     android:fontFamily="@font/poppins_bold"
                     android:minHeight="64dp"
