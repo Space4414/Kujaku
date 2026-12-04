@@ -100,8 +100,11 @@ class KujakuAutoBackupWorker(
 
                 // Rotate only after a complete backup has been written successfully.
                 val backups = tree.listFiles()
-                    .filter { it.isFile && it.name?.startsWith("Kujaku-Auto-Backup-") == true &&
-                        it.name.endsWith(".json") }
+                    .filter { file ->
+                        val name = file.name
+                        file.isFile && name != null &&
+                            name.startsWith("Kujaku-Auto-Backup-") && name.endsWith(".json")
+                    }
                     .sortedByDescending { it.lastModified() }
                 backups.drop(MAX_AUTOMATIC_BACKUPS).forEach { it.delete() }
 
