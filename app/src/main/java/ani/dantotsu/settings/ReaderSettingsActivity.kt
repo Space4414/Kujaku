@@ -3,6 +3,7 @@ package ani.dantotsu.settings
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.core.view.updateLayoutParams
 import ani.dantotsu.R
 import ani.dantotsu.databinding.ActivityReaderSettingsBinding
@@ -10,9 +11,11 @@ import ani.dantotsu.initActivity
 import ani.dantotsu.navBarHeight
 import ani.dantotsu.settings.saving.PrefManager
 import ani.dantotsu.settings.saving.PrefName
+import ani.dantotsu.media.manga.KotatsuPageDiskCache
 import ani.dantotsu.snackString
 import ani.dantotsu.statusBarHeight
 import ani.dantotsu.themes.ThemeManager
+import kotlinx.coroutines.launch
 
 class ReaderSettingsActivity : AppCompatActivity() {
     lateinit var binding: ActivityReaderSettingsBinding
@@ -113,6 +116,68 @@ class ReaderSettingsActivity : AppCompatActivity() {
                 )
             }
         }
+        binding.readerSettingsDownscaleImages.isChecked = defaultSettings.downscaleImages
+        binding.readerSettingsDownscaleImages.setOnCheckedChangeListener { _, isChecked ->
+            defaultSettings.downscaleImages = isChecked
+            PrefManager.setVal(PrefName.DownscaleReaderImages, isChecked)
+        }
+
+        // Reader page cache preferences are persisted with the existing Reader settings.
+        val cacheLimit = PrefManager.getVal<Int>(PrefName.ReaderPageCacheLimitMB).coerceIn(50, 2000)
+        val unlimitedCache = PrefManager.getVal<Boolean>(PrefName.ReaderPageCacheUnlimited)
+        binding.readerSettingsPageCacheLimit.value = cacheLimit.toFloat()
+        binding.readerSettingsPageCacheLimitLabel.text =
+            getString(R.string.reader_cache_limit_value, cacheLimit)
+        binding.readerSettingsPageCacheUnlimited.isChecked = unlimitedCache
+        binding.readerSettingsPageCacheLimit.isEnabled = !unlimitedCache
+
+        fun refreshReaderCacheUsage() {
+            val usedMb = KotatsuPageDiskCache.getCacheSizeBytes(this) / (1024f * 1024f)
+            val usedText = if (usedMb < 10f) String.format("%.1f MiB", usedMb)
+                else String.format("%.0f MiB", usedMb)
+            val limitText = if (PrefManager.getVal<Boolean>(PrefName.ReaderPageCacheUnlimited)) {
+                getString(R.string.unlimited)
+            } else {
+                getString(
+                    R.string.reader_cache_limit_value,
+                    PrefManager.getVal<Int>(PrefName.ReaderPageCacheLimitMB)
+                )
+            }
+            binding.readerSettingsPageCacheUsage.text =
+                getString(R.string.reader_cache_usage, usedText, limitText)
+        }
+
+        binding.readerSettingsPageCacheLimit.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                val selectedLimit = value.toInt().coerceIn(50, 2000)
+                PrefManager.setVal(PrefName.ReaderPageCacheLimitMB, selectedLimit)
+                binding.readerSettingsPageCacheLimitLabel.text =
+                    getString(R.string.reader_cache_limit_value, selectedLimit)
+                lifecycleScope.launch {
+                    KotatsuPageDiskCache.enforceLimit(this@ReaderSettingsActivity)
+                    refreshReaderCacheUsage()
+                }
+            }
+        }
+
+        binding.readerSettingsPageCacheUnlimited.setOnCheckedChangeListener { _, checked ->
+            PrefManager.setVal(PrefName.ReaderPageCacheUnlimited, checked)
+            binding.readerSettingsPageCacheLimit.isEnabled = !checked
+            lifecycleScope.launch {
+                if (!checked) KotatsuPageDiskCache.enforceLimit(this@ReaderSettingsActivity)
+                refreshReaderCacheUsage()
+            }
+        }
+
+        binding.readerSettingsClearPageCache.setOnClickListener {
+            lifecycleScope.launch {
+                KotatsuPageDiskCache.clear(this@ReaderSettingsActivity)
+                refreshReaderCacheUsage()
+                snackString(getString(R.string.reader_cache_cleared))
+            }
+        }
+        refreshReaderCacheUsage()
+
         binding.readerSettingsTrueColors.isChecked = defaultSettings.trueColors
         binding.readerSettingsTrueColors.setOnCheckedChangeListener { _, isChecked ->
             defaultSettings.trueColors = isChecked

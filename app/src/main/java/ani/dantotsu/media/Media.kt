@@ -183,5 +183,8 @@ fun emptyMedia() = Media(
 
 object MediaSingleton {
     var media: Media? = null
+    // Preserve the exact chapter instance that ChapterLoaderDialog has already fetched.
+    // The dialog arguments serialize a copy, while Media.manga.chapters contains another instance.
+    var mangaChapter: ani.dantotsu.media.manga.MangaChapter? = null
     var bitmap: Bitmap? = null
 }

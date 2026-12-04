@@ -57,6 +57,7 @@ class KotatsuVerificationActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var targetUrl: String
     private var interceptHeaders = false
+    private var previousClearance: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var cookieManager: CookieManager
 
@@ -88,6 +89,7 @@ class KotatsuVerificationActivity : Activity() {
             return
         }
         interceptHeaders = intent.getBooleanExtra("intercept_headers", false)
+        previousClearance = intent.getStringExtra("previous_clearance")
         val userAgent = intent.getStringExtra("user_agent")?.takeIf { it.isNotBlank() }
             ?: defaultHeaders["User-Agent"]
 
@@ -186,9 +188,12 @@ class KotatsuVerificationActivity : Activity() {
     }
 
     private fun hasClearance(): Boolean {
-        val url = web.url ?: targetUrl
-        return KotatsuCloudflare.clearanceFromCookieString(cookieManager.getCookie(url)) != null ||
-            KotatsuCloudflare.clearanceFromCookieString(cookieManager.getCookie(targetUrl)) != null
+        // Compare against the exact challenged origin. A redirect to www or another
+        // subdomain can expose a different stale host-scoped cookie.
+        val current = KotatsuCloudflare.clearanceFromCookieString(cookieManager.getCookie(targetUrl))
+        // A cookie left over from an earlier visit is not proof that this challenge passed.
+        // Cloudflare clearance is tied to the browser session and can be stale/rejected.
+        return !current.isNullOrBlank() && current != previousClearance
     }
 
     private fun finishVerified(reason: String) {

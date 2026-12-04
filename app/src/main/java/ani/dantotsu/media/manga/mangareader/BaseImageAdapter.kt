@@ -29,6 +29,8 @@ import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import uy.kohesive.injekt.api.get
 import java.io.File
 
@@ -39,6 +41,9 @@ abstract class BaseImageAdapter(
     val settings = activity.defaultSettings
     private val chapterImages = chapter.images()
     var images = chapterImages
+    // Android 7 devices have a much smaller heap. Avoid decoding several full manga
+    // pages simultaneously when RecyclerView binds neighboring items.
+    private val imageLoadSemaphore = Semaphore(1)
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         images = if (settings.layout == CurrentReaderSettings.Layouts.PAGED
@@ -124,7 +129,17 @@ abstract class BaseImageAdapter(
                 }
             }
         }
-        activity.lifecycleScope.launch { loadImage(holder.bindingAdapterPosition, view) }
+        val boundPosition = holder.bindingAdapterPosition
+        if (boundPosition != RecyclerView.NO_POSITION) {
+            activity.lifecycleScope.launch {
+                imageLoadSemaphore.withPermit {
+                    // RecyclerView may recycle this holder while its image waits for the permit.
+                    if (holder.bindingAdapterPosition == boundPosition) {
+                        loadImage(boundPosition, view)
+                    }
+                }
+            }
+        }
     }
 
     abstract fun isZoomed(): Boolean
@@ -183,7 +198,13 @@ abstract class BaseImageAdapter(
                                     .skipMemoryCache(true)
                                     .diskCacheStrategy(DiskCacheStrategy.NONE)
                             } else {
-                                mangaCache.get(link.url)?.let { imageData ->
+                                val imageData = mangaCache.get(link.url)
+                                if (imageData == null) {
+                                    ani.dantotsu.util.Logger.log(
+                                        "Kotatsu reader image cache miss: ${link.url}"
+                                    )
+                                    null
+                                } else {
                                     val bitmap = imageData.fetchAndProcessImage(
                                         imageData.page,
                                         imageData.source

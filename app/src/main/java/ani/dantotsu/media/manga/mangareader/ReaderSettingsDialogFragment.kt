@@ -109,6 +109,15 @@ class ReaderSettingsDialogFragment : BottomSheetDialogFragment() {
             activity.applySettings()
         }
 
+        binding.readerDownscaleImages.isChecked = settings.downscaleImages
+        binding.readerDownscaleImages.setOnCheckedChangeListener { _, isChecked ->
+            settings.downscaleImages = isChecked
+            ani.dantotsu.settings.saving.PrefManager.setVal(
+                ani.dantotsu.settings.saving.PrefName.DownscaleReaderImages,
+                isChecked
+            )
+        }
+
         binding.readerImageRotation.isChecked = settings.rotation
         binding.readerImageRotation.setOnCheckedChangeListener { _, isChecked ->
             settings.rotation = isChecked
