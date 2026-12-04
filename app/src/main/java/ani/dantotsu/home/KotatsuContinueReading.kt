@@ -50,7 +50,8 @@ object KotatsuContinueReading {
     private val gson = Gson()
     private val listType = object : TypeToken<List<KotatsuContinueEntry>>() {}.type
 
-    fun get(context: Context): List<KotatsuContinueEntry> =
+    /** Complete local history. Used by backup/restore and progress updates. */
+    fun getAll(context: Context): List<KotatsuContinueEntry> =
         runCatching {
             gson.fromJson<List<KotatsuContinueEntry>>(
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -59,9 +60,25 @@ object KotatsuContinueReading {
             ).orEmpty()
         }.getOrDefault(emptyList()).sortedByDescending { it.lastOpened }
 
+    /** Keep the Home carousel compact without discarding older reading history. */
+    fun get(context: Context): List<KotatsuContinueEntry> = getAll(context).take(30)
+
     fun remember(context: Context, entry: KotatsuContinueEntry) {
-        val entries = get(context).filterNot { it.mediaId == entry.mediaId }
-        save(context, (listOf(entry) + entries).take(30))
+        val entries = getAll(context).filterNot {
+            it.mediaId == entry.mediaId && it.sourceKey == entry.sourceKey
+        }
+        save(context, (listOf(entry) + entries).sortedByDescending { it.lastOpened })
+    }
+
+    /** Merge imported history without replacing newer progress already on this device. */
+    fun merge(context: Context, imported: List<KotatsuContinueEntry>) {
+        if (imported.isEmpty()) return
+        val merged = (getAll(context) + imported)
+            .groupBy { "${it.sourceKey}:${it.mediaId}" }
+            .values
+            .mapNotNull { entries -> entries.maxByOrNull { it.lastOpened } }
+            .sortedByDescending { it.lastOpened }
+        save(context, merged)
     }
 
     fun updateProgress(
@@ -73,7 +90,7 @@ object KotatsuContinueReading {
         page: Long,
         totalPages: Long,
     ) {
-        val entries = get(context)
+        val entries = getAll(context)
         val index = entries.indexOfFirst { it.mediaId == mediaId }
         if (index < 0) return
         val current = entries[index]
