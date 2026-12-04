@@ -422,6 +422,89 @@
                     android:text="@string/downscale_reader_images_info"
                     android:textSize="14sp" />
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:paddingStart="32dp"
+                    android:paddingEnd="32dp"
+                    android:fontFamily="@font/poppins_bold"
+                    android:text="@string/reader_page_cache"
+                    android:textColor="?attr/colorOnBackground"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:paddingStart="32dp"
+                    android:paddingEnd="32dp"
+                    android:alpha="0.58"
+                    android:fontFamily="@font/poppins_family"
+                    android:text="@string/reader_page_cache_desc"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/readerSettingsPageCacheLimitLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:paddingStart="32dp"
+                    android:paddingEnd="32dp"
+                    android:fontFamily="@font/poppins_bold"
+                    android:textColor="?attr/colorSecondary"
+                    tools:text="200 MiB" />
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/readerSettingsPageCacheLimit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="24dp"
+                    android:layout_marginEnd="24dp"
+                    android:valueFrom="50"
+                    android:valueTo="2048"
+                    android:stepSize="1"
+                    android:value="200" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/readerSettingsPageCacheUnlimited"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:drawableStart="@drawable/ic_round_all_inclusive_24"
+                    android:drawablePadding="16dp"
+                    android:fontFamily="@font/poppins_bold"
+                    android:minHeight="64dp"
+                    android:paddingStart="32dp"
+                    android:paddingEnd="32dp"
+                    android:text="@string/unlimited_reader_cache"
+                    android:textColor="?attr/colorOnBackground"
+                    app:drawableTint="?attr/colorPrimary"
+                    app:showText="false"
+                    app:thumbTint="@color/button_switch_track" />
+
+                <TextView
+                    android:id="@+id/readerSettingsPageCacheUsage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:paddingStart="32dp"
+                    android:paddingEnd="32dp"
+                    android:alpha="0.58"
+                    android:fontFamily="@font/poppins_family"
+                    android:textSize="14sp"
+                    tools:text="Used: 146 MiB / 200 MiB" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/readerSettingsClearPageCache"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginStart="32dp"
+                    android:layout_marginEnd="32dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/clear_reader_cache"
+                    style="@style/Widget.MaterialComponents.Button.TextButton" />
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/readerSettingsTrueColors"
                     android:layout_width="match_parent"
