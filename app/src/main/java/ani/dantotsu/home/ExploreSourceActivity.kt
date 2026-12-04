@@ -9,7 +9,9 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
+import android.text.InputType
 import android.widget.EditText
 import android.widget.ScrollView
 import android.widget.FrameLayout
@@ -136,15 +138,22 @@ class ExploreSourceActivity : AppCompatActivity() {
             setPadding(dp(16), 0, dp(12), 0)
         }
         searchInput = EditText(this).apply {
-            hint = getString(R.string.explore_search_hint, source.title); maxLines = 1
+            hint = getString(R.string.explore_search_hint, source.title)
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextColor(color(com.google.android.material.R.attr.colorOnSurface))
             setHintTextColor(color(com.google.android.material.R.attr.colorOnSurface))
             setBackgroundColor(android.graphics.Color.TRANSPARENT); textSize = 15f
             layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f)
-            setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                    activeQuery = searchInput.text.toString().trim(); loadPage(reset = true); true
+            setOnEditorActionListener { _, actionId, event ->
+                val submitSearch = actionId == EditorInfo.IME_ACTION_SEARCH ||
+                    (event?.keyCode == KeyEvent.KEYCODE_ENTER &&
+                        event.action == KeyEvent.ACTION_DOWN)
+                if (submitSearch) {
+                    activeQuery = searchInput.text.toString().trim()
+                    loadPage(reset = true)
+                    true
                 } else false
             }
         }
