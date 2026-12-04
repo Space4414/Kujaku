@@ -26,8 +26,8 @@ object KujakuBackupManager {
         Location.General,
         Location.UI,
         Location.Player,
+        // Reader and NovelReader share the same SharedPreferences file in PrefManager.
         Location.Reader,
-        Location.NovelReader,
     )
     private val allowedTypes = setOf(
         "kotlin.Boolean",
