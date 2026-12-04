@@ -136,7 +136,7 @@ class ImageData private constructor(
  */
 object KotatsuPageDiskCache {
     private const val MIN_CACHE_LIMIT_MB = 50
-    private const val MAX_CACHE_LIMIT_MB = 2048
+    private const val MAX_CACHE_LIMIT_MB = 2000
     private const val CACHE_DIRECTORY = "kotatsu-reader-pages"
 
     fun getCacheSizeBytes(context: android.content.Context): Long {
