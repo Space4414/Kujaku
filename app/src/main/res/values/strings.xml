@@ -1157,4 +1157,13 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="kujaku_backup_export_failed">Could not export backup: %1$s</string>
     <string name="kujaku_backup_restored">Backup restored. Imported %1$d reading entries. You now have %2$d in your history. Restarting Kujaku…</string>
     <string name="kujaku_backup_restore_failed">Could not restore backup: %1$s</string>
+    <string name="kujaku_auto_backup_frequency">Automatic Backup Frequency</string>
+    <string name="kujaku_auto_backup_frequency_desc">Frequency: %1$s. Backups run in the background when Android allows.</string>
+    <string name="kujaku_auto_backup_last_success">Last successful backup: %1$s</string>
+    <string name="kujaku_auto_backup_folder">Automatic Backup Folder</string>
+    <string name="kujaku_auto_backup_folder_desc">Choose where scheduled backups will be saved. Folder access is remembered.</string>
+    <string name="kujaku_auto_backup_folder_selected">Backups will be saved in %1$s. Tap to change the folder.</string>
+    <string name="kujaku_auto_backup_folder_saved">Automatic backup folder saved.</string>
+    <string name="kujaku_auto_backup_folder_failed">Could not save backup folder: %1$s</string>
+    <string name="kujaku_auto_backup_choose_folder_first">Choose an automatic backup folder before enabling scheduled backups.</string>
 </resources>
