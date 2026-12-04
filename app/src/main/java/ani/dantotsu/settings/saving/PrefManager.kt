@@ -349,10 +349,14 @@ object PrefManager {
      */
 
     @Suppress("UNCHECKED_CAST")
-    fun importAllPrefs(prefs: Map<String, *>, prefLocation: Location): Boolean {
+    fun importAllPrefs(
+        prefs: Map<String, *>,
+        prefLocation: Location,
+        clearExisting: Boolean = true,
+    ): Boolean {
         val pref = getPrefLocation(prefLocation)
         var hadError = false
-        pref.edit().clear().apply()
+        if (clearExisting) pref.edit().clear().apply()
         with(pref.edit()) {
             prefs.forEach { (key, value) ->
                 when (value) {
