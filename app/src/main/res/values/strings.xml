@@ -1161,7 +1161,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="kujaku_auto_backup_frequency_desc">Frequency: %1$s. Backups run in the background when Android allows.</string>
     <string name="kujaku_auto_backup_last_success">Last successful backup: %1$s</string>
     <string name="kujaku_auto_backup_folder">Automatic Backup Folder</string>
-    <string name="kujaku_auto_backup_folder_desc">Choose where scheduled backups will be saved. Folder access is remembered.</string>
+    <string name="kujaku_auto_backup_folder_desc">Choose where scheduled backups will be saved. Folder access is remembered. Backup files are unencrypted JSON, so choose a private folder.</string>
     <string name="kujaku_auto_backup_folder_selected">Backups will be saved in %1$s. Tap to change the folder.</string>
     <string name="kujaku_auto_backup_folder_saved">Automatic backup folder saved.</string>
     <string name="kujaku_auto_backup_folder_failed">Could not save backup folder: %1$s</string>
