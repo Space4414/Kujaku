@@ -2,31 +2,46 @@
   "use strict";
 
   /* ============  EDIT THIS PART  ============
-     Images live in  website/screenshots/  (already compressed to WebP).
-     List them here in the order you want them shown.
-       src      file name inside website/screenshots/
-       ratio    width/height of the image, so nothing gets cropped
-       alt      short description (for screen readers)
-       caption  text shown under the slider ("" for none)
-       wide     true for landscape images such as the Discord card          */
+     Images are loaded from the  screenshots/  folder of the GitHub repo (main branch).
+     Each group is one folder inside screenshots/ and gets its own button above the slider.
+       name   short label for the button and the captions
+       dir    folder name inside screenshots/  ("" = directly inside screenshots/)
+       files  file names without ".png", in the order you want them shown.
+              Use ["file name", "Caption"] if the caption should differ from the file name.
+     Landscape images (like the Discord card) are detected automatically.        */
   const BASE = "https://raw.githubusercontent.com/Space4414/Kujaku/main/screenshots/";
-  const SHOTS = [
-    { src: "screenshot%201.jpg", alt: "Kujaku app screenshot 1", caption: "Kujaku · 01 / 14" },
-    { src: "screenshot%202.png", alt: "Kujaku app screenshot 2", caption: "Kujaku · 02 / 14" },
-    { src: "screenshot%203.jpg", alt: "Kujaku app screenshot 3", caption: "Kujaku · 03 / 14" },
-    { src: "screenshot%204.jpg", alt: "Kujaku app screenshot 4", caption: "Kujaku · 04 / 14" },
-    { src: "screenshot%205.png", alt: "Kujaku app screenshot 5", caption: "Kujaku · 05 / 14" },
-    { src: "screenshot%206.png", alt: "Kujaku app screenshot 6", caption: "Kujaku · 06 / 14" },
-    { src: "screenshot%207.png", alt: "Kujaku app screenshot 7", caption: "Kujaku · 07 / 14" },
-    { src: "screenshot%208.png", alt: "Kujaku app screenshot 8", caption: "Kujaku · 08 / 14" },
-    { src: "screenshot%209.jpg", alt: "Kujaku app screenshot 9", caption: "Kujaku · 09 / 14" },
-    { src: "screenshot%2010.jpg", alt: "Kujaku app screenshot 10", caption: "Kujaku · 10 / 14" },
-    { src: "screenshot%2011.jpg", alt: "Kujaku app screenshot 11", caption: "Kujaku · 11 / 14" },
-    { src: "screenshot%2012.jpg", alt: "Kujaku app screenshot 12", caption: "Kujaku · 12 / 14" },
-    { src: "screenshot%2013.png", alt: "Kujaku app screenshot 13", caption: "Kujaku · 13 / 14" },
-    { src: "screenshot%2014.png", alt: "Kujaku app screenshot 14", caption: "Kujaku · 14 / 14" }
+  const GROUPS = [
+    { name: "UI", dir: "UI",
+      files: ["UI 1", "UI 2", "UI 3", "UI 4"] },
+    { name: "Local Mode", dir: "Local Mode",
+      files: ["Local Mode 1", "Local Mode Homescreen"] },
+    { name: "Kotatsu Sources", dir: "Kotatsu Sources",
+      files: ["Kotatsu Source UI 1", "Kotatsu Source UI 2", "Kotatsu Source's List"] },
+    { name: "Manga Reader", dir: "Manga Page & Manga Reader",
+      files: ["Manga Page", "Manga Reader 1", "Manga Reader 2", "Reader Settings 1", "Reader Settings 2"] },
+    { name: "AniList", dir: "Anilist Stats, Tracking & List Editor",
+      files: ["List Editor", "Overall Stats", "User's Activity", "User's Anime List",
+              "User's Detailed Stats", "User's Manga List"] },
+    { name: "Discord", dir: "",
+      files: [["screenshot 14", "Discord Rich Presence"]] }
   ];
   /* ========================================= */
+
+  const enc = (s) => encodeURIComponent(s).replace(/'/g, "%27");
+  const SHOTS = [];
+  GROUPS.forEach((g, gi) => {
+    const lead = g.name.toLowerCase().split(" ")[0];
+    g.files.forEach((f) => {
+      const file = Array.isArray(f) ? f[0] : f;
+      const label = Array.isArray(f) ? f[1] : f;
+      SHOTS.push({
+        group: gi,
+        src: (g.dir ? enc(g.dir) + "/" : "") + enc(file + ".png"),
+        alt: "Kujaku screenshot: " + label,
+        caption: label.toLowerCase().indexOf(lead) === 0 ? label : g.name + " · " + label
+      });
+    });
+  });
 
   const section = document.getElementById("screenshots");
   if (!section) return;
@@ -84,6 +99,26 @@
     }
   });
 
+  // category buttons: jump to the first screenshot of a group
+  const chips = [];
+  const bar = document.createElement("div");
+  const viewport = section.querySelector(".shots-viewport");
+  if (viewport && GROUPS.length > 1) {
+    bar.className = "shots-groups";
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "Screenshot categories");
+    GROUPS.forEach((g, gi) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "shots-chip";
+      chip.textContent = g.name;
+      chip.addEventListener("click", () => goTo(SHOTS.findIndex((s) => s.group === gi)));
+      bar.appendChild(chip);
+      chips.push(chip);
+    });
+    viewport.parentNode.insertBefore(bar, viewport);
+  }
+
   function goTo(index, smooth = true) {
     const i = Math.max(0, Math.min(slides.length - 1, index));
     const el = slides[i];
@@ -101,6 +136,15 @@
     if (prevBtn) prevBtn.disabled = i === 0;
     if (nextBtn) nextBtn.disabled = i === slides.length - 1;
     if (captionEl) captionEl.textContent = SHOTS[i].caption || "";
+    const g = SHOTS[i].group;
+    chips.forEach((c, n) => c.setAttribute("aria-current", n === g ? "true" : "false"));
+    // on phones the button row scrolls sideways; keep the active one in view (row only, never the page)
+    if (chips[g] && bar.scrollWidth > bar.clientWidth) {
+      bar.scrollTo({
+        left: Math.max(0, chips[g].offsetLeft - (bar.clientWidth - chips[g].offsetWidth) / 2),
+        behavior: reduceMotion ? "auto" : "smooth"
+      });
+    }
   }
 
   function update() {
