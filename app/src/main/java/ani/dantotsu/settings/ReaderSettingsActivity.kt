@@ -123,7 +123,7 @@ class ReaderSettingsActivity : AppCompatActivity() {
         }
 
         // Reader page cache preferences are persisted with the existing Reader settings.
-        val cacheLimit = PrefManager.getVal<Int>(PrefName.ReaderPageCacheLimitMB).coerceIn(50, 2048)
+        val cacheLimit = PrefManager.getVal<Int>(PrefName.ReaderPageCacheLimitMB).coerceIn(50, 2000)
         val unlimitedCache = PrefManager.getVal<Boolean>(PrefName.ReaderPageCacheUnlimited)
         binding.readerSettingsPageCacheLimit.value = cacheLimit.toFloat()
         binding.readerSettingsPageCacheLimitLabel.text =
