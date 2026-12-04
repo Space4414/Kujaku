@@ -134,9 +134,30 @@ class ImageData private constructor(
  * pass keeps the cache around 200 MiB instead of allowing a chapter history to grow without
  * limit. Writes go to a temporary file and are renamed only after the response is complete.
  */
-private object KotatsuPageDiskCache {
-    private const val MAX_CACHE_BYTES = 200L * 1024L * 1024L
+object KotatsuPageDiskCache {
+    private const val MIN_CACHE_LIMIT_MB = 50
+    private const val MAX_CACHE_LIMIT_MB = 2048
     private const val CACHE_DIRECTORY = "kotatsu-reader-pages"
+
+    fun getCacheSizeBytes(context: android.content.Context): Long {
+        val directory = File(context.cacheDir, CACHE_DIRECTORY)
+        return directory.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }
+            ?.sumOf { it.length() } ?: 0L
+    }
+
+    suspend fun enforceLimit(context: android.content.Context) = withContext(Dispatchers.IO) {
+        val directory = File(context.cacheDir, CACHE_DIRECTORY)
+        if (!directory.exists()) return@withContext
+        val newest = directory.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }
+            ?.maxByOrNull { it.lastModified() } ?: return@withContext
+        evictOldEntries(directory, newest)
+    }
+
+    suspend fun clear(context: android.content.Context) = withContext(Dispatchers.IO) {
+        val directory = File(context.cacheDir, CACHE_DIRECTORY)
+        directory.listFiles()?.forEach { it.deleteRecursively() }
+        directory.delete()
+    }
 
     private val lockGuard = Any()
     private val keyLocks = mutableMapOf<String, Mutex>()
@@ -306,6 +327,10 @@ private object KotatsuPageDiskCache {
     }
 
     private fun evictOldEntries(directory: File, newest: File) {
+        if (PrefManager.getVal<Boolean>(PrefName.ReaderPageCacheUnlimited)) return
+        val limitMb = PrefManager.getVal<Int>(PrefName.ReaderPageCacheLimitMB)
+            .coerceIn(MIN_CACHE_LIMIT_MB, MAX_CACHE_LIMIT_MB)
+        val maxCacheBytes = limitMb.toLong() * 1024L * 1024L
         val files = directory.listFiles()
             ?.filter { it.isFile && !it.name.endsWith(".tmp") }
             ?.sortedBy { it.lastModified() }
@@ -313,7 +338,7 @@ private object KotatsuPageDiskCache {
 
         var totalBytes = files.sumOf { it.length() }
         for (file in files) {
-            if (totalBytes <= MAX_CACHE_BYTES) break
+            if (totalBytes <= maxCacheBytes) break
             if (file == newest) continue
             val length = file.length()
             if (file.delete()) totalBytes -= length
