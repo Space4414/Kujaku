@@ -1146,4 +1146,15 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="clear_reader_cache">Clear reader cache</string>
     <string name="reader_cache_cleared">Reader cache cleared</string>
     <string name="unlimited">Unlimited</string>
+
+    <string name="kujaku_backup_title">Kujaku Backup &amp; Restore</string>
+    <string name="kujaku_backup_subtitle">Keep your settings and Kotatsu reading progress safe.</string>
+    <string name="kujaku_backup_export">Create Backup</string>
+    <string name="kujaku_backup_export_desc">Save your Kujaku settings and complete Kotatsu reading history to a JSON file.</string>
+    <string name="kujaku_backup_restore">Restore Backup</string>
+    <string name="kujaku_backup_restore_desc">Merge Kotatsu reading progress and restore your saved app settings from a Kujaku backup.</string>
+    <string name="kujaku_backup_exported">Kujaku backup exported successfully.</string>
+    <string name="kujaku_backup_export_failed">Could not export backup: %1$s</string>
+    <string name="kujaku_backup_restored">Backup restored. Imported %1$d reading entries. You now have %2$d in your history. Restarting Kujaku…</string>
+    <string name="kujaku_backup_restore_failed">Could not restore backup: %1$s</string>
 </resources>
