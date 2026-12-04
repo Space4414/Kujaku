@@ -153,6 +153,9 @@
             android:name=".settings.SettingsAnimeActivity"
             android:parentActivityName=".MainActivity" />
         <activity
+            android:name=".settings.SettingsBackupActivity"
+            android:parentActivityName=".settings.SettingsCommonActivity" />
+        <activity
             android:name=".settings.SettingsCommonActivity"
             android:parentActivityName=".MainActivity" />
         <activity
