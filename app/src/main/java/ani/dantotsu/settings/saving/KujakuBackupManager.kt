@@ -76,13 +76,22 @@ object KujakuBackupManager {
         historyArray.forEach { item ->
             require(item.isJsonObject) { "A reading-history entry is malformed." }
             val record = item.asJsonObject
-            require(record.get("sourceKey")?.isJsonPrimitive == true &&
-                record.get("sourceKey").asString.isNotBlank() &&
-                record.get("title")?.isJsonPrimitive == true &&
-                record.get("title").asString.isNotBlank()
-            ) { "A reading-history entry is missing its source or title." }
-            require(record.get("genres")?.isJsonArray == true &&
-                record.get("alternativeTitles")?.isJsonArray == true
+            val requiredStrings = listOf("sourceKey", "parserName", "sourceTitle", "title")
+            require(requiredStrings.all { field ->
+                val value = record.get(field)
+                value != null && value.isJsonPrimitive &&
+                    value.asJsonPrimitive.isString && value.asString.isNotBlank()
+            }) { "A reading-history entry is missing required source or title information." }
+            val mediaId = record.get("mediaId")
+            require(mediaId != null && mediaId.isJsonPrimitive && mediaId.asJsonPrimitive.isNumber) {
+                "A reading-history entry has an invalid manga identifier."
+            }
+            val genres = record.get("genres")
+            val alternativeTitles = record.get("alternativeTitles")
+            require(genres != null && genres.isJsonArray &&
+                genres.asJsonArray.all { it.isJsonPrimitive && it.asJsonPrimitive.isString } &&
+                alternativeTitles != null && alternativeTitles.isJsonArray &&
+                alternativeTitles.asJsonArray.all { it.isJsonPrimitive && it.asJsonPrimitive.isString }
             ) { "A reading-history entry contains invalid manga metadata." }
         }
 
