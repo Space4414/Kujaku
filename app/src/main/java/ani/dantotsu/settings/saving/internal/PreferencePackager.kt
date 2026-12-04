@@ -22,7 +22,7 @@ class PreferencePackager {
         /**
          * @return true if successful, false if error
          */
-        fun unpack(decryptedJson: String): Boolean {
+        fun unpack(decryptedJson: String, clearExisting: Boolean = true): Boolean {
             val gson = Gson()
             val type = object :
                 TypeToken<Map<String, Map<String, Map<String, Any>>>>() {}.type  //oh god...
@@ -53,7 +53,7 @@ class PreferencePackager {
                 }
                 deserializedMap[prefName] = innerMap
             }
-            return unpackagePreferences(deserializedMap)
+            return unpackagePreferences(deserializedMap, clearExisting)
         }
 
         /**
@@ -78,11 +78,14 @@ class PreferencePackager {
         /**
          * @return true if successful, false if error
          */
-        private fun unpackagePreferences(map: Map<String, Map<String, *>>): Boolean {
+        private fun unpackagePreferences(
+            map: Map<String, Map<String, *>>,
+            clearExisting: Boolean,
+        ): Boolean {
             var success = true
             map.forEach { (location, prefMap) ->
                 val locationEnum = locationFromString(location)
-                if (!PrefManager.importAllPrefs(prefMap, locationEnum))
+                if (!PrefManager.importAllPrefs(prefMap, locationEnum, clearExisting))
                     success = false
             }
             return success
