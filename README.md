@@ -40,19 +40,64 @@ It's a personal project that I decided to share with the community, so expect an
 
 ## Features
 
-- ✨ **Smooth, polished UI** that's easy on the eyes.
-- 📚 **Built-in manga sources** through Kotatsu Parsers Redo. No extensions needed, and the sources keep getting updates as the upstream project updates.
-- 🔌 **Extension support** for people who still want to use them (see [Known issues](#known-issues--roadmap)).
-- 🔖 **AniList integration** to track manga reading and anime watching progress.
-- 👤 **MyAnimeList** and **Discord Rich Presence** support.
-- ℹ️ **Local Mode** for non Anilist users.
-- 📉 **Image Downsizing** to save memory on less powerful and older Android versions. 
-- 💾 **Downloads** for supported media.
-- 🎨 **Themes and appearance customization.**
-- ⚙️ **Reader and app settings** to set things up your way.
-- 📱 **Works on Android 5.0 and up**, including older phones.
+### 🔎 Manga Discovery & Sources
 
-Feature availability may depend on external services, sources, and your device.
+- 🧭 **Explore tab** to discover manga from enabled Kotatsu sources, including titles that may not be listed on AniList.
+- 📚 **Built-in Kotatsu Parsers Redo sources**, so you can start browsing and reading without installing extensions.
+- 🌐 **Browse individual sources** and explore their catalogues directly.
+- 🔍 **Source-specific search** to find titles within a selected source.
+- ↕️ **Sorting and filtering** where supported by the source.
+- 🧩 **Source management** to enable or disable available sources.
+- 🔌 **Optional extension support** for users who still want to use compatible extensions.
+
+### 📖 Manga Reading
+
+- 📚 **Built-in manga reader** with configurable reading direction and reader controls.
+- 🖼️ **High-resolution page rendering** with tile-based image loading for large pages.
+- 📥 **Manga downloads** for supported sources.
+- ⚡ **Reader page cache** to make revisiting pages smoother.
+- 🎚️ **Adjustable cache limit**, with a user-controlled size and an unlimited option.
+- 🧠 **Memory-conscious image handling** designed to work on older and lower-powered Android devices.
+- 🎨 **Reader customization** to tune the reading experience.
+
+### 📴 Local Mode
+
+- 📖 **Read without signing in to AniList.** Local Mode provides a local reading experience for users who do not use AniList.
+- 🔓 **Reading remains available independently of AniList login**, so an account is not required just to use the manga sources and reader.
+
+### 📚 Kotatsu Sources Reading History
+
+- 🗂️ **Dedicated Kotatsu reading history**, separate from your AniList manga list and progress.
+- 📍 **Continue Reading** with saved chapter and page progress.
+- 💾 **Persistent local history** that keeps your Kotatsu source reading progress on the device.
+- 🔄 **Backup integration** so your Kotatsu reading history can be included when exporting and restoring a Kujaku backup.
+
+### 💾 Backup & Restore
+
+- 📤 **Manual backups** of supported app settings and Kotatsu Sources reading history in Kujaku's portable JSON format.
+- 📥 **Restore backups** from a previously created Kujaku JSON backup.
+- 🗓️ **Automatic scheduled backups** with daily, weekly, monthly, or disabled options.
+- 📁 **Choose your backup folder** using Android's folder picker.
+- ♻️ **Backup rotation** to keep the latest 10 automatic backups.
+- 🔁 **Compatibility with older settings backup formats** where supported.
+
+*Backups do not include downloaded manga files, reader cache, login credentials, session cookies, or other protected/device-specific data. Automatic backups require a folder to be selected.*
+
+### 🔗 Tracking & Account Integration
+
+- 🔖 **AniList integration** for manga reading and anime progress tracking.
+- 📊 **AniList lists, statistics, and activity** where supported by the connected account.
+- 👤 **MyAnimeList support.**
+- 💬 **Discord Rich Presence** to show app activity.
+
+### 🎨 Interface & Customization
+
+- ✨ **Polished, responsive interface** built around Kujaku's design.
+- 🌗 **Themes and appearance customization.**
+- ⚙️ **Configurable app and reader settings.**
+- 📱 **Android 5.0+ compatibility**, including support for older Android devices.
+
+Feature availability may depend on external services, individual sources, app version, and your device.
 
 ## Screenshots
 
