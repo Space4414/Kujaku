@@ -1137,4 +1137,13 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="connect_anilist">Connect AniList</string>
     <string name="local_history_empty_title">Your reading journey starts here</string>
     <string name="local_history_empty_description">Explore manga sources and your recently read titles will appear here.</string>
+
+    <string name="reader_page_cache">Reader Page Cache</string>
+    <string name="reader_page_cache_desc">Keep downloaded manga pages ready for faster reading. Older pages are removed automatically when the selected limit is reached.</string>
+    <string name="reader_cache_limit_value">%1$d MiB</string>
+    <string name="unlimited_reader_cache">Unlimited cache</string>
+    <string name="reader_cache_usage">Used: %1$s / %2$s</string>
+    <string name="clear_reader_cache">Clear reader cache</string>
+    <string name="reader_cache_cleared">Reader cache cleared</string>
+    <string name="unlimited">Unlimited</string>
 </resources>
