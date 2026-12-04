@@ -1,6 +1,5 @@
 package ani.dantotsu.settings
 
-import android.app.AlertDialog
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +16,7 @@ import ani.dantotsu.settings.saving.KujakuBackupManager
 import ani.dantotsu.statusBarHeight
 import ani.dantotsu.themes.ThemeManager
 import ani.dantotsu.toast
+import ani.dantotsu.util.customAlertDialog
 import java.text.DateFormat
 import java.util.Date
 
@@ -193,24 +193,25 @@ class SettingsBackupActivity : AppCompatActivity() {
             KujakuAutoBackupScheduler.MONTHLY,
         )
         val labels = values.map { KujakuAutoBackupScheduler.frequencyLabel(it) }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.kujaku_auto_backup_frequency)
-            .setSingleChoiceItems(labels, values.indexOf(current).coerceAtLeast(0)) { dialog, which ->
+        customAlertDialog().apply {
+            setTitle(getString(R.string.kujaku_auto_backup_frequency))
+            singleChoiceItems(
+                labels,
+                values.indexOf(current).coerceAtLeast(0),
+            ) { which ->
                 val selected = values[which]
                 if (selected != KujakuAutoBackupScheduler.OFF && !hasFolder) {
                     toast(getString(R.string.kujaku_auto_backup_choose_folder_first))
-                    dialog.dismiss()
-                    return@setSingleChoiceItems
+                    return@singleChoiceItems
                 }
                 backupPrefs().edit()
                     .putString(KujakuAutoBackupScheduler.KEY_FREQUENCY, selected)
                     .apply()
-                KujakuAutoBackupScheduler.schedule(this, selected)
-                dialog.dismiss()
+                KujakuAutoBackupScheduler.schedule(this@SettingsBackupActivity, selected)
                 recreate()
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            setNegButton(android.R.string.cancel)
+        }.show()
     }
 
     private fun backupPrefs() = getSharedPreferences(
