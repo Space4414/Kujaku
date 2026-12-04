@@ -35,7 +35,7 @@
 
 **Kujaku** is an open-source Android app for reading manga and tracking anime and manga progress through AniList. It's built on top of [Dantotsu](https://github.com/rebelonion/Dantotsu), syncs anime and manga progress with your AniList account, and comes with manga sources already built in, so you can start reading without hunting for extensions, this was done especially for Android 5-7 devices that don't support installing modern extensions.
 
-It's a personal project that I decided to share with the community, so expect an app that's made with care but still growing. This is another **vibe-coded** project of mine so nothing is guaranteed but I'll try.
+It's a personal project that I decided to share with the community, so expect an app that's made with care but still growing. This is another **vibe-coded** project of mine so nothing is guaranteed.
 
 
 ## Features
@@ -44,8 +44,10 @@ It's a personal project that I decided to share with the community, so expect an
 - 📚 **Built-in manga sources** through Kotatsu Parsers Redo. No extensions needed, and the sources keep getting updates as the upstream project updates.
 - 🔌 **Extension support** for people who still want to use them (see [Known issues](#known-issues--roadmap)).
 - 🔖 **AniList integration** to track manga reading and anime watching progress.
-- 👤 **MyAnimeList** and **Discord Rich Presence** support. Your Discord profile shows what you're reading as *Watching Kujaku*.
-- ⬇️ **Downloads** for supported media.
+- 👤 **MyAnimeList** and **Discord Rich Presence** support.
+- ℹ️ **Local Mode** for non Anilist users.
+- 📉 **Image Downsizing** to save memory on less powerful and older Android versions. 
+- 💾 **Downloads** for supported media.
 - 🎨 **Themes and appearance customization.**
 - ⚙️ **Reader and app settings** to set things up your way.
 - 📱 **Works on Android 5.0 and up**, including older phones.
@@ -160,21 +162,10 @@ When Kotatsu Parsers Redo gets updates, Kujaku can pick them up too. Source avai
 
 Choose the build that fits your needs.
 
-- **Stable:** Public manga-only releases, when available.
-- **Beta:** Manga-only prereleases for testing upcoming versions.
-- **Alpha:** Development builds with experimental features, including anime functionality. Not intended for everyday use.
+- **Stable:** The version for a smooth experience, when available.
+- **Beta:** Prereleases for testing upcoming versions.
 
 Download published stable and beta builds from [GitHub Releases](https://github.com/Space4414/Kujaku/releases). Alpha builds are for development and are not published as release downloads.
-
-
-
-## Also check out this : 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/TsukiAndroid/Tsuki/refs/heads/devel/screenshots/icon.png" width="120" alt="Tsuki Logo"/>
-</p>
-
-[Tsuki](https://github.com/TsukiAndroid/Tsuki),
-It's another manga reading app of mine that was based on Yukimi and Futon with **UI enhancements** and **Browser Source**.
 
 ## Build from source
 
