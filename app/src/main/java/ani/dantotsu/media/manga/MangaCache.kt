@@ -131,8 +131,8 @@ class ImageData private constructor(
  * Bounded, persistent page cache adapted from Tsuki's LocalStorageCache.
  *
  * Pages are stored as their original compressed bytes. A small access-time based eviction
- * pass keeps the cache around 200 MiB instead of allowing a chapter history to grow without
- * limit. Writes go to a temporary file and are renamed only after the response is complete.
+ * pass enforces the user's configured cache limit (200 MiB by default). Writes go to a
+ * temporary file and are renamed only after the response is complete.
  */
 object KotatsuPageDiskCache {
     private const val MIN_CACHE_LIMIT_MB = 50
