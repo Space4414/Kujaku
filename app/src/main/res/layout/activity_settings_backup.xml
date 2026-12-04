@@ -82,7 +82,7 @@
             android:layout_marginBottom="24dp"
             android:nestedScrollingEnabled="false"
             android:requiresFadingEdge="vertical"
-            tools:itemCount="2"
+            tools:itemCount="4"
             tools:listitem="@layout/item_settings" />
 
     </LinearLayout>
