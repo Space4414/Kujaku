@@ -13,6 +13,7 @@ import ani.dantotsu.R
 import ani.dantotsu.connections.anilist.Anilist
 import ani.dantotsu.databinding.DialogUserAgentBinding
 import ani.dantotsu.databinding.FragmentLoginBinding
+import ani.dantotsu.settings.saving.KujakuBackupManager
 import ani.dantotsu.settings.saving.internal.PreferenceKeystore
 import ani.dantotsu.settings.saving.internal.PreferencePackager
 import ani.dantotsu.toast
@@ -51,8 +52,25 @@ class LoginFragment : Fragment() {
                                 ?: throw Exception("Error reading file")
                         val name =
                             DocumentFile.fromSingleUri(requireActivity(), uri)?.name ?: "settings"
-                        //.sani is encrypted, .ani is not
-                        if (name.endsWith(".sani")) {
+                        // Kujaku's portable JSON backup contains settings and Kotatsu reading history.
+                        // Keep the legacy .ani/.sani import paths working for older settings-only backups.
+                        if (name.endsWith(".json")) {
+                            require(jsonString.size <= 25 * 1024 * 1024) {
+                                "This backup is larger than the supported 25 MiB limit."
+                            }
+                            val result = KujakuBackupManager.restore(
+                                requireContext(),
+                                jsonString.toString(Charsets.UTF_8),
+                            )
+                            toast(
+                                getString(
+                                    R.string.kujaku_backup_restored,
+                                    result.importedManga,
+                                    result.totalReadingHistory,
+                                )
+                            )
+                            restartApp()
+                        } else if (name.endsWith(".sani")) {
                             passwordAlertDialog { password ->
                                 if (password != null) {
                                     val salt = jsonString.copyOfRange(0, 16)

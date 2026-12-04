@@ -255,54 +255,7 @@ class SettingsCommonActivity : AppCompatActivity() {
                             desc = getString(R.string.backup_restore_desc),
                             icon = R.drawable.backup_restore,
                             onClick = {
-                                StoragePermissions.downloadsPermission(context)
-                                val filteredLocations = Location.entries.filter { it.exportable }
-                                val selectedArray = BooleanArray(filteredLocations.size) { false }
-                                context.customAlertDialog().apply {
-                                    setTitle(R.string.backup_restore)
-                                    multiChoiceItems(
-                                        filteredLocations.map { it.name }.toTypedArray(),
-                                        selectedArray,
-                                    ) { updatedSelection ->
-                                        for (i in updatedSelection.indices) {
-                                            selectedArray[i] = updatedSelection[i]
-                                        }
-                                    }
-                                    setPosButton(R.string.button_restore) {
-                                        openDocumentLauncher.launch(arrayOf("*/*"))
-                                    }
-                                    setNegButton(R.string.button_backup) {
-                                        if (!selectedArray.contains(true)) {
-                                            toast(R.string.no_location_selected)
-                                            return@setNegButton
-                                        }
-                                        val selected =
-                                            filteredLocations.filterIndexed { index, _ -> selectedArray[index] }
-                                        if (selected.contains(Location.Protected)) {
-                                            passwordAlertDialog(true) { password ->
-                                                if (password != null) {
-                                                    savePrefsToDownloads(
-                                                        "DantotsuSettings",
-                                                        PrefManager.exportAllPrefs(selected),
-                                                        context,
-                                                        password,
-                                                    )
-                                                } else {
-                                                    toast(R.string.password_cannot_be_empty)
-                                                }
-                                            }
-                                        } else {
-                                            savePrefsToDownloads(
-                                                "DantotsuSettings",
-                                                PrefManager.exportAllPrefs(selected),
-                                                context,
-                                                null,
-                                            )
-                                        }
-                                    }
-                                    setNeutralButton(R.string.cancel) {}
-                                    show()
-                                }
+                                startActivity(Intent(context, SettingsBackupActivity::class.java))
                             },
                         ),
                         Settings(
