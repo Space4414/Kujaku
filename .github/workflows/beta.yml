@@ -97,7 +97,9 @@ jobs:
             VERSION_NAME="$VERSION_CORE"
             if [[ "$VERSION_NAME" != *"-beta"* ]]; then VERSION_NAME="$VERSION_NAME-beta"; fi
           else
-            VERSION_NAME="$VERSION_CORE - Beta"
+            # Keep Android's versionName clean. The beta build type adds "-beta"
+            # only when the supplied version does not already contain a beta suffix.
+            VERSION_NAME="$VERSION_CORE"
           fi
           {
             echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/kujaku-release.jks"
@@ -149,7 +151,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: "Kujaku ${{ env.VERSION_NAME }}"
+          name: "Kujaku ${{ env.VERSION_NAME }} - Beta"
           body_path: beta-changelog.md
           files: app/build/outputs/apk/fdroid/beta/*.apk
           prerelease: true
